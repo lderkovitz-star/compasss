@@ -228,7 +228,16 @@ export async function computeFinalScores(sessionId: string) {
   // on a different scale (the client's runs -10..+10) came out meaningless.
   const basis = await computeScoringBasis(sessionId);
 
-  for (const [dimensionId, raw] of Object.entries(latestPerDim)) {
+  // Score every dimension the answered scenarios could move, not only the ones
+  // the candidate's chosen options mention. An option lists just the traits it
+  // touches, so a candidate who never picks an option naming a trait still had
+  // the chance to move it: their raw total is zero, which places them within
+  // the range rather than leaving the trait off their report. Without this,
+  // two candidates on the same invite could be scored on different dimensions.
+  const dimensionIds = Array.from(new Set([...Object.keys(basis), ...Object.keys(latestPerDim)]));
+
+  for (const dimensionId of dimensionIds) {
+    const raw = latestPerDim[dimensionId] ?? 0;
     const range = basis[dimensionId];
     // A dimension no served option could move has no meaningful score. Record
     // it as unexercised instead of reporting a misleading zero.
