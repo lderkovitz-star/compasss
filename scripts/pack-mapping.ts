@@ -9,11 +9,12 @@
  *     Writes a copy of the pack with the sheet's weights, checks it the way the
  *     uploader does, and prints the trait coverage it gives. A filled cell sets
  *     that trait's weight on that option; an empty cell means the option does
- *     not touch the trait. Rows match on external_ref and option_label.
+ *     not touch the trait. Rows match on external_ref and option_label. Weights
+ *     stay on the pack's own scale: for the client pack, whole numbers from -10
+ *     to 10, as in the client's original schema.
  *
- * The result can be uploaded in Master Admin (Scenarios > Import), which
- * updates the scenarios in place, or replace prisma/packs/cabin-in-the-woods.json
- * so every deploy installs it.
+ * The result can be uploaded in Master Admin (Scenarios > Import), or replace
+ * prisma/packs/cabin-in-the-woods.json so every deploy installs it.
  *
  *   npx ts-node --compiler-options '{"module":"commonjs"}' scripts/pack-mapping.ts template prisma/packs/cabin-in-the-woods.json mapping.csv
  */
@@ -72,6 +73,16 @@ function apply(packFile: string, csvFile: string, outFile: string) {
     throw new Error(`Trait columns not declared in the pack's "dimensions": ${unknown.join(', ')}. Declare them first, or fix the spelling.`);
   }
 
+  // A sheet keeps to the scale the pack already uses. A weight outside it is
+  // almost always a typo, and it is not harmless: scores are normalised against
+  // the range a scenario's options can reach, so one stray 15 would shift that
+  // trait for every candidate who sees the scenario.
+  const existing = pack.scenarios.flatMap((s) => s.options.flatMap((o) => Object.values(o.scores)));
+  const low = existing.length ? Math.min(...existing) : -Infinity;
+  const high = existing.length ? Math.max(...existing) : Infinity;
+  const wholeOnly = existing.length > 0 && existing.every(Number.isInteger);
+  const scale = `${wholeOnly ? 'whole numbers' : 'numbers'} from ${low} to ${high}`;
+
   const problems: string[] = [];
   let changed = 0;
   const seen = new Set<string>();
@@ -103,6 +114,10 @@ function apply(packFile: string, csvFile: string, outFile: string) {
       const value = Number(cell);
       if (!Number.isFinite(value)) {
         problems.push(`line ${line}: ${code} is "${cell}", not a number`);
+        continue;
+      }
+      if (value < low || value > high || (wholeOnly && !Number.isInteger(value))) {
+        problems.push(`line ${line}: ${code} is ${cell}; this pack's weights are ${scale}`);
         continue;
       }
       if (before !== value) {
