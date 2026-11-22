@@ -649,7 +649,7 @@ export default function AdminSettingsPage() {
                       type="button"
                       onClick={() => {
                         const data = {
-                          prompt: `Evaluate the candidate's performance.\nCandidate: {{candidate_name}}\nRole: {{role_title}}\nSimulation: {{package_name}}\n\nThe employer described the role as follows.\n{{job_context}}\n\nThe candidate attached this resume.\n{{resume}}\n\nDimension scores, normalised against what this simulation could measure:\n{{dimension_scores}}\n\nDecision log:\n{{decision_log}}\n\nTiming: {{avg_decision_ms}}ms average per decision, {{total_revisits}} option revisit(s).\n\nRespond with JSON only: { "tier": "TOP_TIER" | "MID_TIER" | "LOWER_TIER", "rationale": "..." }`
+                          prompt: `Evaluate the candidate's performance.\nCandidate: {{candidate_name}}\nRole: {{role_title}}\nSimulation: {{package_name}}\n\nThe employer described the role as follows.\n{{job_context}}\n\nDimension scores, normalised against what this simulation could measure:\n{{dimension_scores}}\n\nDecision log:\n{{decision_log}}\n\nTiming: {{avg_decision_ms}}ms average per decision, {{total_revisits}} option revisit(s).\n\nRespond with JSON only: { "tier": "TOP_TIER" | "MID_TIER" | "LOWER_TIER", "rationale": "..." }`
                         };
                         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                         const url = URL.createObjectURL(blob);
@@ -715,7 +715,7 @@ export default function AdminSettingsPage() {
                   value={aiPromptTemplate}
                   onChange={e => setAiPromptTemplate(e.target.value)}
                   rows={9}
-                  placeholder={`Available variables:\n{{candidate_name}}, {{role_title}}, {{package_name}}, {{completed_at}}\n{{job_context}}, {{resume}}, {{candidate_notes}}\n{{dimension_scores}}, {{decision_log}}\n{{avg_decision_ms}}, {{total_revisits}}\n\nDimension names come from the active scenario pack, so nothing here is tied\nto a particular taxonomy. An unrecognised {{token}} is left as written.`}
+                  placeholder={`Available variables:\n{{candidate_name}}, {{role_title}}, {{package_name}}, {{completed_at}}\n{{job_context}}, {{candidate_notes}}\n{{dimension_scores}}, {{decision_log}}\n{{avg_decision_ms}}, {{total_revisits}}\n\nDimension names come from the active scenario pack, so nothing here is tied\nto a particular taxonomy. An unrecognised {{token}} is left as written.`}
                   className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-violet-500 outline-none text-sm font-mono resize-y text-slate-900 bg-white placeholder:text-slate-400 shadow-sm"
                 />
               </div>

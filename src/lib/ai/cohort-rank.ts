@@ -5,9 +5,9 @@ import { deriveAxes, synthesise } from './synthesis';
 /**
  * Ranks one employer's candidates against a job spec.
  *
- * Three things decide the order and all three reach the model: the
- * dispositions and timing from the simulation, the resume, and the spec. The
- * axes are derived once from the spec and every candidate is scored on those
+ * Two things decide the order and both reach the model: the dispositions and
+ * timing from the simulation, and the spec. The resume does not: CVs are
+ * stored for the employer to open and never read. The axes are derived once from the spec and every candidate is scored on those
  * same axes - scoring each one on its own axes would produce a table whose
  * columns mean something different in every row.
  *

@@ -30,7 +30,7 @@ async function main() {
   const { Prisma } = await import('@prisma/client');
   const unembedded = await prisma.talentRegistryEntry.findMany({
     where: { embedding: { equals: Prisma.DbNull } },
-    select: { id: true, name: true, email: true, jobContextText: true, resumeText: true },
+    select: { id: true, name: true, email: true, jobContextText: true },
     take: 200,
   });
 

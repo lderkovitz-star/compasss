@@ -3,13 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-export default function GatewayForm({
-  supportEmail,
-  from,
-}: {
-  supportEmail: string;
-  from?: string;
-}) {
+export default function GatewayForm({ from }: { from?: string }) {
   const router = useRouter();
   const [accessKey, setAccessKey] = useState('');
   const [error, setError] = useState('');
@@ -98,12 +92,14 @@ export default function GatewayForm({
         {loading ? 'Verifying…' : 'Unlock ledger'}
       </button>
 
+      {/* An access request goes to the contact form, which saves it for the
+          Master Admin. A mailto link only worked if that inbox was read. */}
       <p className="text-[11.5px] text-[#5B6580] mt-5 text-center">
-        No key? Contact{' '}
-        <a href={`mailto:${supportEmail}`} className="text-[#5B8CFF] hover:underline">
-          {supportEmail}
+        No key?{' '}
+        <a href="/#contact" className="text-[#5B8CFF] hover:underline">
+          Request access
         </a>{' '}
-        to acquire enterprise access.
+        and we will reply by email.
       </p>
     </form>
   );

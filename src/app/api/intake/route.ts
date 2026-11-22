@@ -68,21 +68,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Attach the document the candidate uploaded, if any. Its text was
-    // extracted when it was registered, so it is ready for the evaluation.
+    // Attach the document the candidate uploaded, if any. Only the file is
+    // kept: CVs are never read, so there is no text to carry over.
     let resumeFileUrl: string | null = null;
     let resumeUploadedAt: Date | null = null;
-    let resumeText: string | null = null;
 
     if (resumeDocumentId) {
       const document = await prisma.resumeDocument.findFirst({
         where: { id: resumeDocumentId, clientAccountId: null },
-        select: { blobUrl: true, parsedText: true, uploadedAt: true },
+        select: { blobUrl: true, uploadedAt: true },
       });
       if (document) {
         resumeFileUrl = document.blobUrl;
         resumeUploadedAt = document.uploadedAt;
-        resumeText = document.parsedText;
       }
     }
 
@@ -104,7 +102,6 @@ export async function POST(req: NextRequest) {
           hobbiesSkills: hobbiesSkills || null,
           resumeFileUrl,
           resumeUploadedAt,
-          resumeText,
         },
       });
     } else {
@@ -114,7 +111,9 @@ export async function POST(req: NextRequest) {
           name,
           ...(targetRole !== null ? { targetRole } : {}),
           hobbiesSkills: hobbiesSkills || null,
-          ...(resumeFileUrl ? { resumeFileUrl, resumeUploadedAt, resumeText } : {}),
+          // A new file clears text read from an earlier upload, from before
+          // CVs stopped being read.
+          ...(resumeFileUrl ? { resumeFileUrl, resumeUploadedAt, resumeText: null } : {}),
         },
       });
     }

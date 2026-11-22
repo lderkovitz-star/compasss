@@ -32,7 +32,6 @@ export default function PracticeClient({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [stage, setStage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -49,7 +48,6 @@ export default function PracticeClient({
 
   async function begin() {
     setError('');
-    setNotice('');
     setLoading(true);
     try {
       let resumeDocumentId: string | undefined;
@@ -57,7 +55,6 @@ export default function PracticeClient({
         setStage('Uploading your resume…');
         const uploaded = await uploadResume(file, { prefix: 'intake/resumes' });
         resumeDocumentId = uploaded.documentId;
-        if (uploaded.message) setNotice(uploaded.message);
       }
 
       setStage('Setting up your practice run…');
@@ -102,11 +99,6 @@ export default function PracticeClient({
         {error && (
           <div className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[13px] text-red-300">
             {error}
-          </div>
-        )}
-        {notice && (
-          <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[13px] text-amber-200">
-            {notice}
           </div>
         )}
 

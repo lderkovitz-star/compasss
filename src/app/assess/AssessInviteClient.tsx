@@ -36,7 +36,6 @@ export default function AssessInviteClient({
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [stage, setStage] = useState('');
   const [loading, setLoading] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -86,7 +85,6 @@ export default function AssessInviteClient({
         setStage('Uploading your resume…');
         const uploaded = await uploadResume(file, { prefix: uploadPrefix, inviteToken: token });
         resumeDocumentId = uploaded.documentId;
-        if (uploaded.message) setNotice(uploaded.message);
       }
 
       setStage('Preparing your assessment…');
@@ -150,12 +148,6 @@ export default function AssessInviteClient({
         {error && (
           <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[13px] text-red-300">
             {error}
-          </div>
-        )}
-
-        {notice && (
-          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[13px] text-amber-200">
-            {notice}
           </div>
         )}
 
@@ -228,8 +220,8 @@ export default function AssessInviteClient({
             </div>
 
             <p className="text-[11px] text-[#5B6580] mt-3">
-              Your resume is read alongside the role requirements {companyName} provided, to give
-              context to your results.
+              Your resume is stored for {companyName} to read. It is not read by the assessment
+              and does not affect your results.
             </p>
           </div>
         )}

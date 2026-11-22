@@ -25,7 +25,7 @@ async function main() {
   const ids = await idsWithoutVector(100_000, source);
   const entries = await prisma.talentRegistryEntry.findMany({
     where: { id: { in: ids } },
-    select: { id: true, name: true, email: true, jobContextText: true, resumeText: true },
+    select: { id: true, name: true, email: true, jobContextText: true },
   });
   const work = entries
     .map((e) => ({ id: e.id, text: searchableText(e) }))

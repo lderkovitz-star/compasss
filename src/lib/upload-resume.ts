@@ -9,15 +9,13 @@ import { upload } from '@vercel/blob/client';
  * fetch" a candidate saw with no way to tell what went wrong.
  *
  * The path is proposed here and checked server-side against what this caller
- * is actually entitled to write.
+ * is actually entitled to write. The file is only stored: nothing reads its
+ * text, so there is no "could not read your file" outcome to report.
  */
 
 export type ResumeUpload = {
   blobUrl: string;
   documentId: string;
-  parseStatus: 'OK' | 'SKIPPED' | 'FAILED' | string;
-  /** Set when the file was stored but its text could not be read. */
-  message: string | null;
 };
 
 export const RESUME_MAX_BYTES = 25 * 1024 * 1024;
@@ -81,10 +79,5 @@ export async function uploadResume(
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? 'The upload could not be saved.');
 
-  return {
-    blobUrl: data.blobUrl,
-    documentId: data.documentId,
-    parseStatus: data.parseStatus,
-    message: data.message ?? null,
-  };
+  return { blobUrl: data.blobUrl, documentId: data.documentId };
 }

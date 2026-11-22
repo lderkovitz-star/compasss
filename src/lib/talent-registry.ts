@@ -50,9 +50,8 @@ export async function recordRegistryEntry(sessionId: string): Promise<void> {
       practiceName: true,
       practiceEmail: true,
       practiceJobText: true,
-      user: { select: { name: true, email: true, resumeText: true } },
+      user: { select: { name: true, email: true } },
       jobContext: { select: { descriptionText: true } },
-      resumeDocument: { select: { parsedText: true } },
     },
   });
 
@@ -71,7 +70,9 @@ export async function recordRegistryEntry(sessionId: string): Promise<void> {
     jobContextText: isPractice
       ? session.practiceJobText
       : (session.jobContext?.descriptionText ?? null),
-    resumeText: session.resumeDocument?.parsedText ?? session.user?.resumeText ?? null,
+    // CVs are never read, so there is no CV text to keep. Null also clears
+    // text an older version of this code stored, whenever an entry is refreshed.
+    resumeText: null,
     decisionScore,
   };
 
@@ -79,7 +80,7 @@ export async function recordRegistryEntry(sessionId: string): Promise<void> {
     where: { sessionId },
     update: data,
     create: { sessionId, ...data },
-    select: { id: true, name: true, email: true, jobContextText: true, resumeText: true },
+    select: { id: true, name: true, email: true, jobContextText: true },
   });
 
   // Embed what this candidate is searchable on. Best effort: an embedding is

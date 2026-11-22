@@ -44,13 +44,11 @@ export async function evaluateSession(
           name: true,
           targetRole: true,
           hobbiesSkills: true,
-          resumeText: true,
           externalScores: true,
         },
       },
       package: { select: { name: true } },
       jobContext: { select: { title: true, descriptionText: true } },
-      resumeDocument: { select: { parsedText: true } },
       finalScores: {
         where: { exercised: true },
         orderBy: { finalScore: 'desc' },
@@ -114,9 +112,6 @@ export async function evaluateSession(
     completedAt: (session.completedAt ?? new Date()).toISOString().slice(0, 10),
     roleTitle: session.jobContext?.title ?? session.user?.targetRole ?? null,
     jobContext: session.jobContext?.descriptionText ?? null,
-    // The document attached to this sitting, falling back to whatever is on
-    // the candidate record from an earlier one.
-    resumeText: session.resumeDocument?.parsedText ?? session.user?.resumeText ?? null,
     candidateNotes: session.user?.hobbiesSkills ?? null,
     externalScores: describeExternalScores(parseExternalScores(session.user?.externalScores)),
     dimensions: session.finalScores.map((s) => ({

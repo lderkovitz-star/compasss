@@ -46,6 +46,9 @@ export default async function PortalReportPage({
       user: { select: { name: true, email: true, targetRole: true } },
       package: { select: { name: true, code: true } },
       jobContext: { select: { title: true } },
+      // Only the file's name: CVs are stored, never read, and the employer
+      // opens the file itself through /api/cv.
+      resumeDocument: { select: { fileName: true } },
       consent: {
         select: { policyVersion: true, statementText: true, acceptedAt: true },
       },
@@ -113,6 +116,23 @@ export default async function PortalReportPage({
               {report.jobContext?.title ?? report.user?.targetRole ?? 'No role specified'}
               {' · '}
               {report.package?.name}
+            </p>
+            <p className="text-sm text-slate-600 mt-1">
+              {report.resumeDocument ? (
+                <>
+                  <a
+                    href={`/api/cv/${report.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-blue-700 hover:underline"
+                  >
+                    Open CV
+                  </a>
+                  <span className="text-slate-400"> · {report.resumeDocument.fileName}</span>
+                </>
+              ) : (
+                <span className="text-slate-400">No CV attached</span>
+              )}
             </p>
             <div className="mt-2">
               <ScoringVersionNotice version={report.scoringVersion} />

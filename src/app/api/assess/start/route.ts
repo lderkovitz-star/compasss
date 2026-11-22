@@ -111,25 +111,25 @@ export async function POST(req: NextRequest) {
 
     // Attach the document the candidate uploaded, if any. It is looked up by
     // id within this tenant, so an id from another account behaves like one
-    // that does not exist, and the parsed text is already stored against it.
+    // that does not exist. Only the file is kept: CVs are never read.
     let resumeFileUrl: string | null = null;
-    let resumeText: string | null = null;
 
     if (resumeDocumentId) {
       const document = await prisma.resumeDocument.findFirst({
         where: { id: resumeDocumentId, clientAccountId: invite.clientAccountId },
-        select: { id: true, blobUrl: true, parsedText: true },
+        select: { id: true, blobUrl: true },
       });
       if (document) {
         resumeFileUrl = document.blobUrl;
-        resumeText = document.parsedText;
       }
     }
 
     if (resumeFileUrl) {
       await prisma.user.update({
         where: { id: user.id },
-        data: { resumeFileUrl, resumeUploadedAt: new Date(), resumeText },
+        // resumeText is cleared: text read from an earlier upload, before CVs
+        // stopped being read, must not outlive the file it came from.
+        data: { resumeFileUrl, resumeUploadedAt: new Date(), resumeText: null },
       });
     }
 

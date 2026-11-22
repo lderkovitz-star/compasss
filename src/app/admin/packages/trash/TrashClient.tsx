@@ -56,14 +56,6 @@ export default function TrashClient({ packages }: { packages: DeletedPackage[] }
     }
   };
 
-  const calculateDaysLeft = (deletedAt: string) => {
-    const deletedDate = new Date(deletedAt);
-    const thirtyDaysLater = new Date(deletedDate);
-    thirtyDaysLater.setDate(thirtyDaysLater.getDate() + 30);
-    const diff = thirtyDaysLater.getTime() - new Date().getTime();
-    return Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
-  };
-
   return (
     <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
       {/* Desktop Table View */}
@@ -71,17 +63,15 @@ export default function TrashClient({ packages }: { packages: DeletedPackage[] }
         <table className="w-full text-left text-sm" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-slate-50/80 border-b border-slate-200">
             <tr>
-              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '40%' }}>Package</th>
-              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '20%' }}>Deleted Date</th>
-              <th className="px-4 py-3.5 text-center text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '20%' }}>Auto-Delete</th>
-              <th className="px-4 py-3.5 text-center text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '20%' }}>Actions</th>
+              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '50%' }}>Package</th>
+              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '25%' }}>Deleted Date</th>
+              <th className="px-4 py-3.5 text-center text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '25%' }}>Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {packages.map((pkg) => {
               const date = new Date(pkg.deletedAt);
               const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-              const daysLeft = calculateDaysLeft(pkg.deletedAt);
 
               return (
                 <tr key={pkg.id} className="hover:bg-slate-50/50 transition-colors">
@@ -90,11 +80,6 @@ export default function TrashClient({ packages }: { packages: DeletedPackage[] }
                     <p className="text-xs text-slate-500 mt-0.5">Code: <span className="font-medium text-slate-700">{pkg.code}</span> • {pkg.scenarioCount} scenarios</p>
                   </td>
                   <td className="px-4 py-3.5 text-slate-600 text-xs" suppressHydrationWarning>{formattedDate}</td>
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${daysLeft <= 7 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
-                      {daysLeft} days
-                    </span>
-                  </td>
                   <td className="px-4 py-3.5 text-center">
                     <div className="flex items-center justify-center gap-1.5">
                       <button
@@ -127,7 +112,6 @@ export default function TrashClient({ packages }: { packages: DeletedPackage[] }
         {packages.map((pkg) => {
           const date = new Date(pkg.deletedAt);
           const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-          const daysLeft = calculateDaysLeft(pkg.deletedAt);
 
           return (
             <div key={pkg.id} className="p-4 bg-white hover:bg-slate-50/50 transition-colors flex flex-col gap-3">
@@ -136,9 +120,6 @@ export default function TrashClient({ packages }: { packages: DeletedPackage[] }
                   <p className="text-sm font-bold text-slate-900">{pkg.name}</p>
                   <p className="text-xs text-slate-500 mt-0.5">Code: <span className="font-semibold text-slate-700">{pkg.code}</span> • {pkg.scenarioCount} scenarios</p>
                 </div>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${daysLeft <= 7 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
-                  Auto-delete in {daysLeft}d
-                </span>
               </div>
 
               <div className="text-[11px] text-slate-400" suppressHydrationWarning>
