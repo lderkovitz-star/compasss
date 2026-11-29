@@ -9,7 +9,10 @@
  *     Writes a copy of the pack with the sheet's weights, checks it the way the
  *     uploader does, and prints the trait coverage it gives. A filled cell sets
  *     that trait's weight on that option; an empty cell means the option does
- *     not touch the trait. Rows match on external_ref and option_label. Weights
+ *     not touch the trait. Rows match on external_ref and option_label. A title
+ *     typed in option_title for an option that has none (the client pack's
+ *     CW-050) is taken too; a changed title on an option that already has one is
+ *     listed, not applied, so a spreadsheet's curly quotes cannot rewrite it. Weights
  *     stay on the pack's own scale: for the client pack, whole numbers from -10
  *     to 10, as in the client's original schema.
  *
@@ -86,6 +89,9 @@ function apply(packFile: string, csvFile: string, outFile: string) {
   const problems: string[] = [];
   let changed = 0;
   const seen = new Set<string>();
+  const titlesSet: string[] = [];
+  const titlesSkipped: string[] = [];
+  const titleCol = col('option_title');
   for (let n = 1; n < rows.length; n++) {
     const r = rows[n];
     const line = n + 1;
@@ -101,6 +107,14 @@ function apply(packFile: string, csvFile: string, outFile: string) {
     const key = `${scenario.sequenceOrder}/${label}`;
     if (seen.has(key)) problems.push(`line ${line}: ${key} appears twice`);
     seen.add(key);
+    const title = titleCol >= 0 ? (r[titleCol] ?? '').trim() : '';
+    const where = `${scenario.externalRef ?? `sequence ${scenario.sequenceOrder}`}/${label}`;
+    if (title && !(option.title ?? '').trim()) {
+      option.title = title;
+      titlesSet.push(`${where} "${title}"`);
+    } else if (title && title !== (option.title ?? '').trim()) {
+      titlesSkipped.push(`${where}: sheet "${title}", pack "${option.title}"`);
+    }
     for (const { code, i } of traitCols) {
       const cell = (r[i] ?? '').trim();
       const before = code in option.scores ? option.scores[code] : undefined;
@@ -127,6 +141,8 @@ function apply(packFile: string, csvFile: string, outFile: string) {
     }
   }
   const missing = pack.scenarios.flatMap((s) => s.options.filter((o) => !seen.has(`${s.sequenceOrder}/${o.label.toUpperCase()}`)).map((o) => `${s.sequenceOrder}/${o.label}`));
+  if (titlesSet.length) console.log(`option titles added: ${titlesSet.join('; ')}`);
+  if (titlesSkipped.length) console.log(`note: option titles that differ from the pack (not applied): ${titlesSkipped.slice(0, 8).join('; ')}${titlesSkipped.length > 8 ? ` and ${titlesSkipped.length - 8} more` : ''}`);
   if (missing.length) console.log(`note: options with no row in the sheet (left unchanged): ${missing.slice(0, 12).join(', ')}${missing.length > 12 ? ` and ${missing.length - 12} more` : ''}`);
 
   const parsed = parsePackJson(pack);
@@ -146,7 +162,7 @@ function apply(packFile: string, csvFile: string, outFile: string) {
     process.exit(1);
   }
   writeFileSync(outFile, JSON.stringify(pack, null, 2) + '\n');
-  console.log(`Wrote ${outFile}: ${changed} weight(s) changed.\n`);
+  console.log(`Wrote ${outFile}: ${changed} weight(s) changed, ${titlesSet.length} option title(s) added.\n`);
   printCoverage(parsed.pack);
 }
 
