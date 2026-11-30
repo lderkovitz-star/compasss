@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
     }
 
     const contentType = meta.contentType;
-    if (!isSupportedResume(contentType, fileName)) {
+    if (!isSupportedResume(contentType)) {
       return NextResponse.json({ error: 'A resume must be a PDF or DOCX file.' }, { status: 400 });
     }
 

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { getCurrentAdmin } from '@/lib/auth';
 import { getClientSession } from '@/lib/portal-auth';
 import { getStorage } from '@/lib/storage';
+import { resumeServedAs } from '@/lib/resume-file';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,12 +47,15 @@ export async function GET(_req: NextRequest, { params }: { params: { sessionId: 
     return NextResponse.json({ error: 'The file could not be fetched from storage.' }, { status: 502 });
   }
 
+  // Never the stored type as it stands: a PDF opens in the tab, a DOCX
+  // downloads, and anything else downloads as plain bytes (see resumeServedAs).
+  const served = resumeServedAs(document.contentType);
   // An ASCII fallback plus the exact name, so a name with accents survives.
   const ascii = document.fileName.replace(/[^\x20-\x7E]+/g, '_').replace(/["\\]/g, '_');
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
-      'Content-Type': document.contentType || 'application/octet-stream',
-      'Content-Disposition': `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(document.fileName)}`,
+      'Content-Type': served.contentType,
+      'Content-Disposition': `${served.disposition}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(document.fileName)}`,
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     },
