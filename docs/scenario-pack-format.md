@@ -184,8 +184,11 @@ RULES
 - Every option needs a "scores" object with at least one trait in it. Score
   three or four traits per option, not all of them.
 - Weights are integers from -10 to 10. Negative means the choice counts
-  against that trait, and negatives are what make a pack discriminate -- a
-  pack where every weight is positive measures almost nothing.
+  against that trait. Negatives are worth using where a choice genuinely shows
+  less of a trait, but they are not required for a trait to be measured:
+  scoring normalises each trait against the worst and best choice available in
+  each scenario, so an all-positive pack measures fine as long as the options
+  differ.
 - Within one scenario, the options must differ on the traits being measured.
   If every option scores a trait the same, that scenario cannot tell anything
   about it and the trait is excluded from the result.
@@ -211,9 +214,9 @@ Two things worth checking on that preview rather than afterwards:
 - **New traits.** The preview lists codes the platform has not seen before.
   One unexpected entry usually means a typo — `RISK_TOLERENCE` imports happily
   as a new trait and quietly splits your data across two.
-- **Weight range.** If it reads `0 to 10`, the model ignored the instruction
-  about negatives, and the pack will separate candidates far less than it looks
-  like it should.
+- **Weight range.** If it reads `0 to 10`, the model used no negatives. That
+  still scores correctly, but it is worth a second look: a choice that should
+  count against a trait reads the same as one that is merely neutral about it.
 
 Scales do not need to match between packs. Scoring normalises each trait
 against the range that pack makes achievable, so a -10..10 pack and a 0..100
