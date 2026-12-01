@@ -1331,8 +1331,8 @@
       "sequenceOrder": 22,
       "externalRef": "CW-022",
       "title": "The Internal Discovery",
-      "narrativeText": "** Your commitment strategy has succeeded; you have reached the deeper chamber. It is not a natural cave, but a forgotten, 18th-century subterranean storage facility. It is filled with rotted wooden crates, oxidized iron tools, and what appears to be a cache of historical military supplies. It is a significant find, but the atmosphere is heavy and the floor is uneven. A faint, low-frequency hum vibrates through the floor—likely a distant underground water source or a structural resonance—and you have no clear sense of how long this facility has been sealed.\n**",
-      "decisionPoint": "** You are now inside the \"opportunity.\" How do you allocate your team's limited capacity to maximize this discovery while maintaining operational integrity?",
+      "narrativeText": "Your commitment strategy has succeeded; you have reached the deeper chamber. It is not a natural cave, but a forgotten, 18th-century subterranean storage facility. It is filled with rotted wooden crates, oxidized iron tools, and what appears to be a cache of historical military supplies. It is a significant find, but the atmosphere is heavy and the floor is uneven. A faint, low-frequency hum vibrates through the floor—likely a distant underground water source or a structural resonance—and you have no clear sense of how long this facility has been sealed.",
+      "decisionPoint": "You are now inside the \"opportunity.\" How do you allocate your team's limited capacity to maximize this discovery while maintaining operational integrity?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -1454,8 +1454,8 @@
       "sequenceOrder": 24,
       "externalRef": "CW-024",
       "title": "The Incumbent's Terms",
-      "narrativeText": "** You opted to observe the facility from a discreet position. You have confirmed that the \"prior claimant\" is a small, professional team utilizing the site for specialized logistics. As you prepare to finalize your departure, they spot you. They do not initiate hostilities, but their security lead approaches your position, clearly expecting an explanation for your presence. They are well-equipped, organized, and hold the clear advantage of being on \"home turf.\"\n**",
-      "decisionPoint": "** You are now in a face-to-face negotiation with an incumbent operator. How do you manage this high-stakes interaction?",
+      "narrativeText": "You opted to observe the facility from a discreet position. You have confirmed that the \"prior claimant\" is a small, professional team utilizing the site for specialized logistics. As you prepare to finalize your departure, they spot you. They do not initiate hostilities, but their security lead approaches your position, clearly expecting an explanation for your presence. They are well-equipped, organized, and hold the clear advantage of being on \"home turf.\"",
+      "decisionPoint": "You are now in a face-to-face negotiation with an incumbent operator. How do you manage this high-stakes interaction?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -1472,8 +1472,8 @@
         },
         {
           "label": "B",
-          "title": "The Controlled De",
-          "text": "escalation):** You provide a limited, curated explanation—framing your presence as a navigational error—and request an immediate, mutually agreeable path to exit. You argue that providing just enough truth to be plausible while minimizing shared information is the safest way to disengage.",
+          "title": "The Controlled De-escalation",
+          "text": "You provide a limited, curated explanation—framing your presence as a navigational error—and request an immediate, mutually agreeable path to exit. You argue that providing just enough truth to be plausible while minimizing shared information is the safest way to disengage.",
           "sortOrder": 1,
           "scores": {
             "SELF_RELIANCE": 0,
@@ -1879,8 +1879,8 @@
       "sequenceOrder": 31,
       "externalRef": "CW-031",
       "title": "The First Bend",
-      "narrativeText": "** You've been on the water for about an hour. The river is peaceful, the sun is warm, and you're just starting to get the rhythm of the paddles. Suddenly, you come around a gentle bend and find your path partially blocked. A local fisherman in a weathered aluminum boat is anchored right in the middle of the narrowest part of the channel, casting lines toward the reeds. He's completely unbothered, humming to himself, and doesn't seem to notice your group approaching. The channel is just wide enough for you to squeeze by if you're careful, but one wrong move could tip a canoe or snag a line.\n**",
-      "decisionPoint": "** You have to navigate past this unexpected \"obstacle\" without ruining his morning—or getting your gear soaked. How do you handle it?",
+      "narrativeText": "You've been on the water for about an hour. The river is peaceful, the sun is warm, and you're just starting to get the rhythm of the paddles. Suddenly, you come around a gentle bend and find your path partially blocked. A local fisherman in a weathered aluminum boat is anchored right in the middle of the narrowest part of the channel, casting lines toward the reeds. He's completely unbothered, humming to himself, and doesn't seem to notice your group approaching. The channel is just wide enough for you to squeeze by if you're careful, but one wrong move could tip a canoe or snag a line.",
+      "decisionPoint": "You have to navigate past this unexpected \"obstacle\" without ruining his morning—or getting your gear soaked. How do you handle it?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -1939,8 +1939,8 @@
       "sequenceOrder": 32,
       "externalRef": "CW-032",
       "title": "The Riverbank Legend",
-      "narrativeText": "** After you drift past the fisherman, he calls out a friendly warning: \"You folks headed toward the lower bogs? Keep your eyes peeled. The fog gets thick down there, and there's a lot of folks who've come back from the narrows swearing they've seen things that don't belong in these woods.\" He chuckles, clearly enjoying the myth-making, but his eyes are serious. As you continue downstream, the atmosphere shifts. The trees grow denser, the light dims, and you hear a strange, rhythmic snapping sound—like heavy branches breaking—coming from the brush just ahead of you on the bank.\n**",
-      "decisionPoint": "** Your team is alert, the silence of the woods is suddenly heavy, and that \"Bigfoot\" legend the fisherman alluded to feels a lot less funny than it did ten minutes ago. How do you react to the unexpected noise?",
+      "narrativeText": "After you drift past the fisherman, he calls out a friendly warning: \"You folks headed toward the lower bogs? Keep your eyes peeled. The fog gets thick down there, and there's a lot of folks who've come back from the narrows swearing they've seen things that don't belong in these woods.\" He chuckles, clearly enjoying the myth-making, but his eyes are serious. As you continue downstream, the atmosphere shifts. The trees grow denser, the light dims, and you hear a strange, rhythmic snapping sound—like heavy branches breaking—coming from the brush just ahead of you on the bank.",
+      "decisionPoint": "Your team is alert, the silence of the woods is suddenly heavy, and that \"Bigfoot\" legend the fisherman alluded to feels a lot less funny than it did ten minutes ago. How do you react to the unexpected noise?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -1999,8 +1999,8 @@
       "sequenceOrder": 33,
       "externalRef": "CW-033",
       "title": "The \"Big\" Reveal",
-      "narrativeText": "** You hold your breath as the branches part. Whatever was making that noise is definitely large—you can see the brush shaking violently just ten feet from the water. Suddenly, a massive, shaggy shape bursts out from behind a willow tree and thunders into the shallow water with a splash that nearly swamps your canoe. It's not a cryptid or a monster; it's a bull moose, startled by your drift, shaking water from its coat like a wet dog. It stares at you for a heartbeat—huge, imposing, and completely wild—before turning and wading gracefully into the deep reeds of the bog.\n**",
-      "decisionPoint": "** The adrenaline is still pumping, and the team is buzzing with excitement. This is the highlight of the trip so far, but you're now running slightly behind schedule, and the bog you're approaching is known for being tricky to navigate. How do you capitalize on this moment?",
+      "narrativeText": "You hold your breath as the branches part. Whatever was making that noise is definitely large—you can see the brush shaking violently just ten feet from the water. Suddenly, a massive, shaggy shape bursts out from behind a willow tree and thunders into the shallow water with a splash that nearly swamps your canoe. It's not a cryptid or a monster; it's a bull moose, startled by your drift, shaking water from its coat like a wet dog. It stares at you for a heartbeat—huge, imposing, and completely wild—before turning and wading gracefully into the deep reeds of the bog.",
+      "decisionPoint": "The adrenaline is still pumping, and the team is buzzing with excitement. This is the highlight of the trip so far, but you're now running slightly behind schedule, and the bog you're approaching is known for being tricky to navigate. How do you capitalize on this moment?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -2059,8 +2059,8 @@
       "sequenceOrder": 34,
       "externalRef": "CW-034",
       "title": "The Bog Labyrinth",
-      "narrativeText": "** The encounter with the bull moose was exhilarating, but it led you into the heart of the \"lower bogs.\" The river has fragmented into a maze of narrow, stagnant channels choked with lily pads and dense, submerged vegetation. The water is glassy and still. The map you have is vague, and the current has virtually vanished. You realize the \"main channel\" is no longer obvious, and the team is starting to drift in different directions. The sun is beginning to drop, casting long, confusing shadows through the reeds.\n**",
-      "decisionPoint": "** You need to find the exit path to the main river before nightfall. How do you re-establish control and route your team?",
+      "narrativeText": "The encounter with the bull moose was exhilarating, but it led you into the heart of the \"lower bogs.\" The river has fragmented into a maze of narrow, stagnant channels choked with lily pads and dense, submerged vegetation. The water is glassy and still. The map you have is vague, and the current has virtually vanished. You realize the \"main channel\" is no longer obvious, and the team is starting to drift in different directions. The sun is beginning to drop, casting long, confusing shadows through the reeds.",
+      "decisionPoint": "You need to find the exit path to the main river before nightfall. How do you re-establish control and route your team?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -2120,8 +2120,8 @@
       "sequenceOrder": 35,
       "externalRef": "CW-035",
       "title": "The Sunset Squeeze",
-      "narrativeText": "** The light is failing fast, turning the bog into a silhouette of tall reeds and dark water. Just as the team is starting to feel the heat of the situation, you spot a break in the vegetation. It leads to a narrow, high-walled passage that wasn't on your map. It's tight—barely enough room for a single canoe—but you can feel a subtle change in the water pressure; it's finally flowing again. However, the passage is lined with jagged, weathered rocks that look like they could easily tear the hull of your rental canoes if you bump them in the gloom.\n**",
-      "decisionPoint": "** You have to commit to this passage before you lose the remaining twilight, but it's a high-risk, high-reward bottleneck. What is your strategy?",
+      "narrativeText": "The light is failing fast, turning the bog into a silhouette of tall reeds and dark water. Just as the team is starting to feel the heat of the situation, you spot a break in the vegetation. It leads to a narrow, high-walled passage that wasn't on your map. It's tight—barely enough room for a single canoe—but you can feel a subtle change in the water pressure; it's finally flowing again. However, the passage is lined with jagged, weathered rocks that look like they could easily tear the hull of your rental canoes if you bump them in the gloom.",
+      "decisionPoint": "You have to commit to this passage before you lose the remaining twilight, but it's a high-risk, high-reward bottleneck. What is your strategy?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -2180,14 +2180,14 @@
       "sequenceOrder": 36,
       "externalRef": "CW-036",
       "title": "The Hidden Campfire",
-      "narrativeText": "** You navigate the narrow passage safely, the canoes scraping only slightly against the rock. As you emerge, the narrow walls widen suddenly into a hidden, circular cove sheltered by towering pines. It's completely dark now, but your eyes adjust to see the flicker of a warm, inviting campfire on the shore. It's not the pickup point—you're still a few miles from that—but it's an established, unofficial campsite. A small group of people is sitting there, guitars in hand, with the smell of roasting sausages drifting across the water. They look like locals who know exactly where they are.\n**",
-      "decisionPoint": "** You're exhausted, hungry, and the pickup point is still a trek through the dark. You have two choices: push through the final miles or land and ask to share their fire. How do you approach this?",
+      "narrativeText": "You navigate the narrow passage safely, the canoes scraping only slightly against the rock. As you emerge, the narrow walls widen suddenly into a hidden, circular cove sheltered by towering pines. It's completely dark now, but your eyes adjust to see the flicker of a warm, inviting campfire on the shore. It's not the pickup point—you're still a few miles from that—but it's an established, unofficial campsite. A small group of people is sitting there, guitars in hand, with the smell of roasting sausages drifting across the water. They look like locals who know exactly where they are.",
+      "decisionPoint": "You're exhausted, hungry, and the pickup point is still a trek through the dark. You have two choices: push through the final miles or land and ask to share their fire. How do you approach this?",
       "timeLimitSec": 90,
       "options": [
         {
           "label": "A",
-          "title": "The \"Invite",
-          "text": "Only\" Approach):** You drift near the shore and call out a friendly greeting, asking if they have room for a group of tired paddlers to share the fire for an hour. You figure the social connection is worth the delay in reaching your final destination.",
+          "title": "The \"Invite-Only\" Approach",
+          "text": "You drift near the shore and call out a friendly greeting, asking if they have room for a group of tired paddlers to share the fire for an hour. You figure the social connection is worth the delay in reaching your final destination.",
           "sortOrder": 0,
           "scores": {
             "SELF_RELIANCE": -5,
@@ -2240,8 +2240,8 @@
       "sequenceOrder": 37,
       "externalRef": "CW-037",
       "title": "The Final Push",
-      "narrativeText": "** After your interaction at the campfire, you're back on the water. The river has widened significantly, and the rhythmic sound of your paddles is the only thing cutting through the night. Ahead, you see a faint, artificial glow—the lights of the main park entrance and the rental pickup point. You're close, but the water here is deep and the current is stronger than it looks. You notice a marked channel that takes a long, slow curve around a sandbar, and an \"unofficial\" shortcut that cuts straight through a cluster of pilings from an old, collapsed dock.\n**",
-      "decisionPoint": "** You are minutes away from the end of the journey. Do you play it safe, or do you take the risk to finish the trip faster?",
+      "narrativeText": "After your interaction at the campfire, you're back on the water. The river has widened significantly, and the rhythmic sound of your paddles is the only thing cutting through the night. Ahead, you see a faint, artificial glow—the lights of the main park entrance and the rental pickup point. You're close, but the water here is deep and the current is stronger than it looks. You notice a marked channel that takes a long, slow curve around a sandbar, and an \"unofficial\" shortcut that cuts straight through a cluster of pilings from an old, collapsed dock.",
+      "decisionPoint": "You are minutes away from the end of the journey. Do you play it safe, or do you take the risk to finish the trip faster?",
       "timeLimitSec": 90,
       "options": [
         {
@@ -2272,8 +2272,8 @@
         },
         {
           "label": "C",
-          "title": "The \"Night",
-          "text": "Drift Finish\"):** You stop paddling entirely and let the river carry you toward the lights. You want to savor the last few minutes of the trip, letting the current take you home without rushing the end.",
+          "title": "The \"Night-Drift Finish\"",
+          "text": "You stop paddling entirely and let the river carry you toward the lights. You want to savor the last few minutes of the trip, letting the current take you home without rushing the end.",
           "sortOrder": 2,
           "scores": {
             "SELF_RELIANCE": 0,
@@ -2300,8 +2300,8 @@
       "sequenceOrder": 38,
       "externalRef": "CW-038",
       "title": "Hours Drift",
-      "narrativeText": "** You've reached the park's main pickup point, but it's crowded, loud, and feels more like a parking lot than a wilderness camp. You're beat, it's pitch black, and the prospect of setting up a tent under a harsh streetlamp is killing your mood. However, the canoe rental contract requires you to drop the boats at this specific landing. You realize that if you push just a mile further downstream, you'll be outside the park's main jurisdiction and into a quiet, secluded stretch of woods where you can have a real campfire. But, you'd be breaking the \"official\" return protocol, and you'd have to hike back or portage the gear in the morning.\n**",
-      "decisionPoint": "** You're standing on the bank with the canoes. The park attendant is busy with another group, and the moon is just bright enough to navigate the next bend. How do you play this?",
+      "narrativeText": "You've reached the park's main pickup point, but it's crowded, loud, and feels more like a parking lot than a wilderness camp. You're beat, it's pitch black, and the prospect of setting up a tent under a harsh streetlamp is killing your mood. However, the canoe rental contract requires you to drop the boats at this specific landing. You realize that if you push just a mile further downstream, you'll be outside the park's main jurisdiction and into a quiet, secluded stretch of woods where you can have a real campfire. But, you'd be breaking the \"official\" return protocol, and you'd have to hike back or portage the gear in the morning.",
+      "decisionPoint": "You're standing on the bank with the canoes. The park attendant is busy with another group, and the moon is just bright enough to navigate the next bend. How do you play this?",
       "timeLimitSec": 90,
       "options": [
         {
