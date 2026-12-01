@@ -39,6 +39,8 @@ interface Scenario {
   id: string;
   sequenceOrder: number;
   narrativeText: string;
+  // Null for a scenario written without one, such as one added in Master Admin.
+  decisionPoint?: string | null;
   timeLimitSec: number;
   totalScenarios: number;
   backdropImageUrl?: string | null;
@@ -450,7 +452,21 @@ export default function AssessmentPage({ params }: { params: { sessionId: string
               <div className="h-[1px] flex-1 bg-white/10"></div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:gap-4">
+            {/* The question the options answer, read just before them */}
+            {scenario.decisionPoint && (
+              <h2
+                id="decision-point"
+                className="border-l-2 border-[#5B8CFF] pl-3 sm:pl-4 text-[15px] sm:text-[17px] md:text-[19px] font-semibold leading-snug text-white"
+              >
+                {scenario.decisionPoint}
+              </h2>
+            )}
+
+            <div
+              className="grid grid-cols-1 gap-3 sm:gap-4"
+              role="group"
+              aria-labelledby={scenario.decisionPoint ? 'decision-point' : undefined}
+            >
               {scenario.options.map((option) => (
                 <button
                   key={option.id}
