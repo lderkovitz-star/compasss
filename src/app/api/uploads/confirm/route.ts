@@ -3,14 +3,18 @@ import { prisma } from '@/lib/db';
 import { getCurrentAdmin } from '@/lib/auth';
 import { getClientSession } from '@/lib/portal-auth';
 import { hashInviteToken, isWellFormedInviteToken } from '@/lib/invite-token';
-import { extractResumeText, isSupportedResume } from '@/lib/resume-parse';
+import { isSupportedResume } from '@/lib/resume-file';
 import { getStorage, StorageConfigError } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * Registers a document the browser uploaded directly, and reads its text.
+ * Registers a document the browser uploaded directly.
+ *
+ * The file is stored and never read: no text is taken out of it, so nothing
+ * downstream (evaluation, ranking, comparison, registry search) can see what a
+ * CV says. The employer opens the file itself from the candidate's report.
  *
  * This is the primary registration path rather than blob storage's own
  * completion webhook, which never fires against localhost - depending on it
@@ -117,19 +121,8 @@ export async function POST(req: NextRequest) {
     }
 
     const contentType = meta.contentType;
-    if (!isSupportedResume(contentType, fileName)) {
+    if (!isSupportedResume(contentType)) {
       return NextResponse.json({ error: 'A resume must be a PDF or DOCX file.' }, { status: 400 });
-    }
-
-    let parsed;
-    try {
-      parsed = await extractResumeText(await storage.read(blobUrl), contentType, fileName);
-    } catch (err) {
-      parsed = {
-        status: 'FAILED' as const,
-        text: null,
-        error: err instanceof Error ? err.message : 'The file could not be read.',
-      };
     }
 
     const document = await prisma.resumeDocument.create({
@@ -140,28 +133,16 @@ export async function POST(req: NextRequest) {
         fileName,
         contentType,
         byteSize: meta.byteSize,
-        parsedText: parsed.text,
-        parseStatus: parsed.status,
-        parseError: parsed.error,
-        parsedAt: new Date(),
+        // Stored only, by design: SKIPPED means "not read", not "could not be read".
+        parsedText: null,
+        parseStatus: 'SKIPPED',
+        parseError: null,
+        parsedAt: null,
       },
-      select: { id: true, parseStatus: true, parseError: true, parsedText: true },
+      select: { id: true },
     });
 
-    return NextResponse.json({
-      ok: true,
-      documentId: document.id,
-      blobUrl,
-      parseStatus: document.parseStatus,
-      // Enough to tell the candidate whether their file was readable, without
-      // sending the whole document back to the browser.
-      charactersRead: document.parsedText?.length ?? 0,
-      message:
-        document.parseStatus === 'OK'
-          ? null
-          : document.parseError ??
-            'The file was saved but its text could not be read. Your evaluator will still receive the document.',
-    });
+    return NextResponse.json({ ok: true, documentId: document.id, blobUrl });
   } catch (error) {
     if (error instanceof StorageConfigError) {
       // Nothing the candidate did; say what is actually wrong.

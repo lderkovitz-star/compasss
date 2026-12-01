@@ -42,7 +42,6 @@ export async function GET(req: NextRequest) {
             { name: { contains: query, mode: 'insensitive' as const } },
             { email: { contains: query, mode: 'insensitive' as const } },
             { jobContextText: { contains: query, mode: 'insensitive' as const } },
-            { resumeText: { contains: query, mode: 'insensitive' as const } },
           ],
         }
       : {}),

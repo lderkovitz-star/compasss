@@ -27,7 +27,7 @@ export default async function ScenariosTrashPage() {
         </Link>
         <div>
           <h1 className="text-base font-bold text-slate-900">Scenarios Trash</h1>
-          <p className="text-xs text-slate-400">Items are permanently deleted after 30 days</p>
+          <p className="text-xs text-slate-400">Items stay here until you delete them.</p>
         </div>
       </div>
 

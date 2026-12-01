@@ -23,7 +23,7 @@ export default async function PackagesTrashPage() {
         </Link>
         <div>
           <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight mb-0.5">Packages Trash</h1>
-          <p className="text-[11px] sm:text-xs text-slate-400">Items are permanently deleted after 30 days</p>
+          <p className="text-[11px] sm:text-xs text-slate-400">Items stay here until you delete them.</p>
         </div>
       </div>
 

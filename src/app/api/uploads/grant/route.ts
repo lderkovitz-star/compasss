@@ -5,6 +5,7 @@ import { getCurrentAdmin } from '@/lib/auth';
 import { getClientSession } from '@/lib/portal-auth';
 import { hashInviteToken, isWellFormedInviteToken } from '@/lib/invite-token';
 import { getStorage, describeBlobToken } from '@/lib/storage';
+import { RESUME_CONTENT_TYPES } from '@/lib/resume-file';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,11 +21,6 @@ export const dynamic = 'force-dynamic';
  * credentials. The client sends a token or nothing; it never says which tenant
  * it belongs to, because that is exactly the field an attacker would set.
  */
-
-const RESUME_TYPES = [
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-];
 
 const MAX_RESUME_BYTES = 25 * 1024 * 1024;
 
@@ -121,7 +117,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           throw new Error('That upload path is not allowed.');
         }
         return {
-          allowedContentTypes: RESUME_TYPES,
+          allowedContentTypes: RESUME_CONTENT_TYPES,
           maximumSizeInBytes: MAX_RESUME_BYTES,
           addRandomSuffix: true,
           // Authored here, never by the client, and returned to us on

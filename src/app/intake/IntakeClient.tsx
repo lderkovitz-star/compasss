@@ -35,7 +35,6 @@ export default function IntakeClient({
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [stage, setStage] = useState('');
   const [consent, setConsent] = useState(false);
 
@@ -96,7 +95,6 @@ export default function IntakeClient({
         setStage('Uploading your resume…');
         const uploaded = await uploadResume(file, { prefix: 'intake/resumes' });
         resumeDocumentId = uploaded.documentId;
-        if (uploaded.message) setNotice(uploaded.message);
       }
 
       setStage('Setting up your assessment…');
@@ -200,12 +198,6 @@ export default function IntakeClient({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
               </svg>
               <span className="font-medium">{error}</span>
-            </div>
-          )}
-
-          {notice && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 sm:p-4 text-xs sm:text-[14px] text-amber-300 backdrop-blur-md">
-              <span className="font-medium">{notice}</span>
             </div>
           )}
 

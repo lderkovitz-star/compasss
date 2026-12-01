@@ -33,7 +33,7 @@ export default async function PortalGatewayPage({
           </p>
         </div>
 
-        <GatewayForm supportEmail={settings.supportEmail} from={searchParams.from} />
+        <GatewayForm from={searchParams.from} />
 
         {/* Partner Access.
             Deliberately quiet: a business client signing in has no use for it,

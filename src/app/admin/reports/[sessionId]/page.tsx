@@ -66,6 +66,7 @@ async function getReport(sessionId: string) {
     include: {
       user: true,
       package: true,
+      resumeDocument: { select: { fileName: true } },
       consent: {
         select: { policyVersion: true, statementText: true, acceptedAt: true },
       },
@@ -157,6 +158,23 @@ export default async function ReportPage({ params }: { params: { sessionId: stri
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">{session.user?.name}</h1>
                 <p className="text-xs sm:text-sm text-slate-500 truncate">{session.user?.email}</p>
+                <p className="text-xs sm:text-sm text-slate-500 truncate">
+                  {session.resumeDocument ? (
+                    <>
+                      <a
+                        href={`/api/cv/${session.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-blue-700 hover:underline"
+                      >
+                        Open CV
+                      </a>
+                      <span className="text-slate-400"> · {session.resumeDocument.fileName}</span>
+                    </>
+                  ) : (
+                    <span className="text-slate-400">No CV attached</span>
+                  )}
+                </p>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <span className="badge-slate text-xs">{session.user?.targetRole ?? "—"}</span>
                   <span className="badge-blue text-xs">{session.package?.name}</span>

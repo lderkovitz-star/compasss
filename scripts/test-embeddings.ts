@@ -36,15 +36,19 @@ check(
 );
 
 console.log('\nWhat a candidate is searched on');
-const text = searchableText({
+// A row as the database returns it. Older rows can still carry text taken
+// from a CV, from before CVs stopped being read; it must not be searched on.
+const row = {
   name: 'Dana Reed',
   email: 'dana@example.com',
   jobContextText: 'Head of Fleet Operations',
   resumeText: 'Twenty years running field operations.',
-});
-check('includes the name, role and resume', text.includes('Dana Reed') && text.includes('Fleet') && text.includes('Twenty years'));
+};
+const text = searchableText(row);
+check('includes the name and role', text.includes('Dana Reed') && text.includes('Fleet'));
+check('leaves CV text out, even on an older row that has some', !text.includes('Twenty years'));
 check('leaves the email out', !text.includes('dana@example.com'), 'an address adds no meaning to a similarity match');
-check('missing pieces do not produce blank lines', !searchableText({ name: 'A', email: null, jobContextText: null, resumeText: null }).includes('\n\n\n'));
+check('missing pieces do not produce blank lines', !searchableText({ name: 'A', email: null, jobContextText: null }).includes('\n\n\n'));
 
 console.log(`\n${failures === 0 ? 'All checks passed.' : `${failures} failed.`}\n`);
 process.exitCode = failures === 0 ? 0 : 1;

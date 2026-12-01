@@ -158,7 +158,7 @@ export default function TalentClient() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by name, email, or wording in the role or resume"
+            placeholder="Filter by name, email, or wording in the role"
             className="form-input flex-1 min-w-[16rem] text-slate-900"
           />
           <label className="flex items-center gap-2 text-[13px] text-slate-600 px-2">
@@ -211,7 +211,7 @@ export default function TalentClient() {
       {registry && search.trim() && (
         <p className="text-xs text-slate-500">
           {registry.searchMode === 'similarity'
-            ? 'Matched on meaning, using embeddings of each candidate\u2019s resume and role.'
+            ? 'Matched on meaning, using embeddings of each candidate\u2019s name and role. CVs are not read.'
             : registry.searchNote
               ? 'Matched on words.'
               : 'Matched on words. Similarity search needs an OpenAI-compatible provider with a key saved.'}
@@ -392,7 +392,7 @@ export default function TalentClient() {
                     {entry.similarity !== null && entry.similarity !== undefined && (
                       <span
                         className="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
-                        title="How closely this candidate's resume and role match the search, by meaning"
+                        title="How closely this candidate's role matches the search, by meaning"
                       >
                         {Math.max(0, entry.similarity)}% match
                       </span>

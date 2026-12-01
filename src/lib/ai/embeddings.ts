@@ -79,9 +79,8 @@ export async function embed(texts: string[]): Promise<{ vectors: number[][]; mod
         'content-type': 'application/json',
         ...provider.extraHeaders,
       },
-      // Inputs are truncated: an embedding of the first few thousand
-      // characters of a CV carries the signal, and the whole thing would
-      // often exceed the model's context.
+      // Inputs are truncated to stay inside the model's context. What is
+      // embedded is a name and a role description, which rarely comes close.
       body: JSON.stringify({ model, input: texts.map((t) => t.slice(0, 8000)) }),
     },
     DEFAULT_TIMEOUT_MS
@@ -131,17 +130,19 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-/** What a registry entry is searched on. */
+/**
+ * What a registry entry is searched on: the person's name and the role they
+ * were assessed for. Not their CV - CVs are stored for the employer and never
+ * read - even where an older row still carries text taken from one.
+ */
 export function searchableText(entry: {
   name: string | null;
   email: string | null;
   jobContextText: string | null;
-  resumeText: string | null;
 }): string {
   return [
     entry.name ?? '',
     entry.jobContextText ?? '',
-    entry.resumeText ?? '',
   ]
     .filter(Boolean)
     .join('\n\n')

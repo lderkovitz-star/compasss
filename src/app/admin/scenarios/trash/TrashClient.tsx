@@ -49,14 +49,6 @@ export default function TrashClient({ scenarios }: { scenarios: DeletedScenario[
     }
   };
 
-  const calculateDaysLeft = (deletedAt: string) => {
-    const deletedDate = new Date(deletedAt);
-    const thirtyDaysLater = new Date(deletedDate);
-    thirtyDaysLater.setDate(thirtyDaysLater.getDate() + 30);
-    const diff = thirtyDaysLater.getTime() - new Date().getTime();
-    return Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
-  };
-
   return (
     <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
       {/* Desktop Table View */}
@@ -64,10 +56,9 @@ export default function TrashClient({ scenarios }: { scenarios: DeletedScenario[
         <table className="w-full text-left text-sm" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-slate-50/80 border-b border-slate-200">
             <tr>
-              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '40%' }}>Scenario</th>
-              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '15%' }}>Package</th>
-              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '15%' }}>Deleted Date</th>
-              <th className="px-4 py-3.5 text-center text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '15%' }}>Auto-Delete</th>
+              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '45%' }}>Scenario</th>
+              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '20%' }}>Package</th>
+              <th className="px-4 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '20%' }}>Deleted Date</th>
               <th className="px-4 py-3.5 text-center text-xs font-bold text-slate-500 uppercase tracking-wider" style={{ width: '15%' }}>Actions</th>
             </tr>
           </thead>
@@ -75,7 +66,6 @@ export default function TrashClient({ scenarios }: { scenarios: DeletedScenario[
             {scenarios.map((scenario) => {
               const date = new Date(scenario.deletedAt);
               const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-              const daysLeft = calculateDaysLeft(scenario.deletedAt);
 
               return (
                 <tr key={scenario.id} className="hover:bg-slate-50/50 transition-colors">
@@ -86,14 +76,9 @@ export default function TrashClient({ scenarios }: { scenarios: DeletedScenario[
                     <p className="text-xs text-slate-400 mt-0.5 font-medium">Sequence: #{scenario.sequenceOrder}</p>
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className="badge-slate text-xs font-semibold">{scenario.packageName}</span>
+                    <span className="badge-slate text-xs font-semibold inline-block max-w-full truncate align-middle" title={scenario.packageName}>{scenario.packageName}</span>
                   </td>
                   <td className="px-4 py-3.5 text-xs text-slate-500 font-medium" suppressHydrationWarning>{formattedDate}</td>
-                  <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${daysLeft <= 7 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
-                      {daysLeft} days
-                    </span>
-                  </td>
                   <td className="px-4 py-3.5 text-center">
                     <div className="flex items-center justify-center gap-1.5">
                       <button
@@ -126,7 +111,6 @@ export default function TrashClient({ scenarios }: { scenarios: DeletedScenario[
         {scenarios.map((scenario) => {
           const date = new Date(scenario.deletedAt);
           const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-          const daysLeft = calculateDaysLeft(scenario.deletedAt);
 
           return (
             <div key={scenario.id} className="p-4 bg-white hover:bg-slate-50/50 transition-colors flex flex-col gap-3">
@@ -137,9 +121,6 @@ export default function TrashClient({ scenarios }: { scenarios: DeletedScenario[
                   </span>
                   <span className="badge-slate text-[10px]">{scenario.packageName}</span>
                 </div>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold ${daysLeft <= 7 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}`}>
-                  Auto-delete in {daysLeft}d
-                </span>
               </div>
 
               <p className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg">
