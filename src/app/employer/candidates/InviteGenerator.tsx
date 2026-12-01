@@ -221,7 +221,6 @@ export default function InviteGenerator({
                   <option value="5">Quick screen — 5 scenarios</option>
                   <option value="10">Short — 10 scenarios</option>
                   <option value="25">Standard — 25 scenarios</option>
-                  <option value="50">Full suite — 50 scenarios</option>
                 </select>
                 <p className="text-[11px] text-slate-500 mt-1">
                   Set per link. A pack with fewer scenarios than this simply runs all of them.
