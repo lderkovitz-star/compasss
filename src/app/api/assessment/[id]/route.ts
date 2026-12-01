@@ -91,11 +91,14 @@ export async function GET(
     // scenario is served. A reload does not restart it.
     await markScenarioServed(sessionId, nextScenario.id);
 
-    // ⚠️ BLIND UI RULE: return ONLY narrative text, options, timer, total count — NO scores, NO dimensions
+    // ⚠️ BLIND UI RULE: return ONLY narrative text, the question, options, timer, total count — NO scores, NO dimensions
     return NextResponse.json({
       id: nextScenario.id,
       sequenceOrder: nextScenario.sequenceOrder,
       narrativeText: nextScenario.narrativeText,
+      // The question the options answer, shown just above them. The AI
+      // evaluation already quotes it as what the candidate was asked.
+      decisionPoint: nextScenario.decisionPoint?.trim() || null,
       timeLimitSec: nextScenario.timeLimitSec,
       totalScenarios: scenarios.length,
       // Backdrop for swappable visual layer (scenario-level override, package-level, or platform default)
