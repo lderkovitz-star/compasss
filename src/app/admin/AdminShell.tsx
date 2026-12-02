@@ -56,6 +56,7 @@ export default function AdminShell({
           adminRole={adminRole}
           adminImageUrl={adminImageUrl}
           onMenuToggle={() => setSidebarOpen((prev) => !prev)}
+          platformName={platformName}
         />
         <main className="flex-1 min-w-0 w-full overflow-x-hidden pt-[64px] sm:pt-[72px]">
           <div className="animate-fade-in h-full flex flex-col">

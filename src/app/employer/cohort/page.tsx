@@ -5,6 +5,7 @@ import PortalShell from '../PortalShell';
 import CohortWorkbench from '@/components/CohortWorkbench';
 import EvaluatorAskBox from '@/components/EvaluatorAskBox';
 import { withoutDemoSessions } from '@/lib/demo-data';
+import { listSavedRoles } from '@/lib/saved-roles';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -14,11 +15,7 @@ export default async function CohortPage() {
   if (!session) redirect('/employer');
 
   const [contexts, completed, askable] = await Promise.all([
-    prisma.jobContext.findMany({
-      where: { clientAccountId: session.clientAccountId, isArchived: false },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true },
-    }),
+    listSavedRoles(session.clientAccountId),
     prisma.assessmentSession.count({
       where: {
         clientAccountId: session.clientAccountId,

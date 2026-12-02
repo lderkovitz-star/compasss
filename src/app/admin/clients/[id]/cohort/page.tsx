@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { getCurrentAdmin } from '@/lib/auth';
 import { withoutDemoSessions } from '@/lib/demo-data';
+import { listSavedRoles } from '@/lib/saved-roles';
 import CohortWorkbench from '@/components/CohortWorkbench';
 import EvaluatorAskBox from '@/components/EvaluatorAskBox';
 
@@ -32,11 +33,7 @@ export default async function AdminCompanyCohortPage({
   if (!account) notFound();
 
   const [contexts, completed, askable] = await Promise.all([
-    prisma.jobContext.findMany({
-      where: { clientAccountId: account.id, isArchived: false },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true },
-    }),
+    listSavedRoles(account.id),
     prisma.assessmentSession.count({
       where: { clientAccountId: account.id, kind: 'OFFICIAL', status: 'COMPLETED', ...withoutDemoSessions() },
     }),

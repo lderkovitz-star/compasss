@@ -1,5 +1,11 @@
+import { cache } from 'react';
 import { prisma } from '@/lib/db';
-import { resolveBrandName, resolveSupportEmail } from '@/lib/constants/brand';
+import {
+  BRAND_NAME,
+  SUPPORT_EMAIL,
+  resolveBrandName,
+  resolveSupportEmail,
+} from '@/lib/constants/brand';
 
 /**
  * The fields that are safe to hand to an unauthenticated caller.
@@ -26,6 +32,15 @@ export async function getPublicSettings(): Promise<PublicSettings> {
   };
 }
 
+/**
+ * The brand name to show, from the one setting that holds it (Admin ->
+ * Settings -> Platform name), read once per request.
+ */
+export const getBrandName = cache(async (): Promise<string> => {
+  const settings = await getGlobalSettings();
+  return resolveBrandName(settings.platformName);
+});
+
 export async function getGlobalSettings() {
   try {
     let settings = await prisma.platformSettings.findFirst();
@@ -33,8 +48,8 @@ export async function getGlobalSettings() {
     if (!settings) {
       settings = await prisma.platformSettings.create({
         data: {
-          platformName: 'Compass',
-          supportEmail: 'support@continentalworks.com',
+          platformName: BRAND_NAME,
+          supportEmail: SUPPORT_EMAIL,
           antiCheat: true,
           blindUiMode: true,
         }
@@ -46,8 +61,8 @@ export async function getGlobalSettings() {
     console.error('Error fetching global settings:', err);
     return {
       id: 'fallback-settings',
-      platformName: 'Compass',
-      supportEmail: 'support@continentalworks.com',
+      platformName: BRAND_NAME,
+      supportEmail: SUPPORT_EMAIL,
       antiCheat: true,
       blindUiMode: true,
       logoUrl: null,

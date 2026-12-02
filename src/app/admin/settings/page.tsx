@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { SUPPORT_EMAIL, resolveSupportEmail } from '@/lib/constants/brand';
+import { BRAND_NAME, SUPPORT_EMAIL, resolveSupportEmail } from '@/lib/constants/brand';
 import AiProviderPanel from './AiProviderPanel';
 import EmailQueuePanel from './EmailQueuePanel';
 
@@ -14,7 +14,7 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
 
   // General Settings
-  const [platformName, setPlatformName] = useState('Compass');
+  const [platformName, setPlatformName] = useState(BRAND_NAME);
   const [supportEmail, setSupportEmail] = useState(SUPPORT_EMAIL);
 
   // Media / Branding
@@ -51,7 +51,7 @@ export default function AdminSettingsPage() {
     ])
       .then(([settingsData, packagesData, profileData, aiData]) => {
         if (settingsData && !settingsData.error) {
-          setPlatformName(settingsData.platformName ?? 'Compass');
+          setPlatformName(settingsData.platformName ?? BRAND_NAME);
           setSupportEmail(resolveSupportEmail(settingsData.supportEmail));
           setLogoUrl(settingsData.logoUrl ?? null);
           setBackdropUrl(settingsData.defaultBackdropUrl ?? null);
@@ -262,7 +262,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={platformName}
                   onChange={e => setPlatformName(e.target.value)}
-                  placeholder="e.g. Compass"
+                  placeholder={`e.g. ${BRAND_NAME}`}
                   className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-600 outline-none text-sm text-slate-900 bg-white font-medium placeholder:text-slate-400 shadow-sm"
                 />
               </div>

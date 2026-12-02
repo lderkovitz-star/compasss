@@ -2,8 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { uploadResume, RESUME_MAX_BYTES } from '@/lib/upload-resume';
+import { uploadResume, resumeFileProblem, RESUME_MAX_MB } from '@/lib/upload-resume';
+import { estimatedMinutes } from '@/lib/sitting-length';
 import ConsentCheckbox from '@/components/ConsentCheckbox';
+import CvUploadProblem from '@/components/CvUploadProblem';
 
 export default function AssessInviteClient({
   token,
@@ -11,6 +13,7 @@ export default function AssessInviteClient({
   candidateName,
   roleName,
   packageName,
+  scenarioCount,
   platformName,
   resuming,
   uploadPrefix,
@@ -23,6 +26,8 @@ export default function AssessInviteClient({
   candidateName: string;
   roleName: string | null;
   packageName: string | null;
+  /** How many scenarios this sitting runs; null when it is already under way. */
+  scenarioCount: number | null;
   platformName: string;
   resuming: boolean;
   /** Where this candidate's upload is allowed to land; checked server-side. */
@@ -36,6 +41,7 @@ export default function AssessInviteClient({
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
+  const [uploadProblem, setUploadProblem] = useState('');
   const [stage, setStage] = useState('');
   const [loading, setLoading] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -48,45 +54,49 @@ export default function AssessInviteClient({
 
   function handleFile(f: File | null) {
     if (!f) return;
-    const nameLower = f.name.toLowerCase();
-    const allowed =
-      ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(
-        f.type
-      ) || nameLower.endsWith('.pdf') || nameLower.endsWith('.docx');
-
-    if (!allowed) {
-      setError('Please upload a PDF or DOCX file.');
-      return;
-    }
-    if (f.size > RESUME_MAX_BYTES) {
-      setError(`That file is ${(f.size / 1024 / 1024).toFixed(1)} MB. The limit is 25 MB.`);
+    const problem = resumeFileProblem(f);
+    if (problem) {
+      setError(problem);
       return;
     }
     setFile(f);
     setError('');
+    setUploadProblem('');
   }
 
-  async function begin() {
+  async function begin({ withoutCv = false }: { withoutCv?: boolean } = {}) {
     setError('');
+    setUploadProblem('');
     if (needsConsent && !consent) {
       setError('Please confirm the consent statement to continue.');
       return;
     }
     setLoading(true);
 
+    // The resume goes straight to storage from here, so the request below
+    // stays small whatever the file size. It is optional, so a failed upload
+    // stops here with a choice rather than blocking the start.
+    let resumeDocumentId: string | undefined;
+    if (file && !withoutCv) {
+      setStage('Uploading your resume…');
+      try {
+        const uploaded = await uploadResume(file, { prefix: uploadPrefix, inviteToken: token });
+        resumeDocumentId = uploaded.documentId;
+      } catch (err) {
+        setUploadProblem(err instanceof Error ? err.message : 'Your CV could not be uploaded.');
+        setLoading(false);
+        setStage('');
+        return;
+      }
+    }
+    if (withoutCv) setFile(null);
+
+    // The 45 seconds start here rather than before the upload, which on a slow
+    // connection could use them all up before this request was even sent.
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
 
     try {
-      // The resume goes straight to storage from here, so the request below
-      // stays small whatever the file size.
-      let resumeDocumentId: string | undefined;
-      if (file) {
-        setStage('Uploading your resume…');
-        const uploaded = await uploadResume(file, { prefix: uploadPrefix, inviteToken: token });
-        resumeDocumentId = uploaded.documentId;
-      }
-
       setStage('Preparing your assessment…');
       const res = await fetch('/api/assess/start', {
         method: 'POST',
@@ -139,16 +149,43 @@ export default function AssessInviteClient({
             ) : null}
           </h1>
           <p className="text-[14px] text-[#97A2BE] mt-3">
-            Hello {candidateName}. {packageName ? `${packageName}. ` : ''}
-            You will work through a series of scenarios — there are no right answers, only
-            choices.
+            Hello {candidateName}.{' '}
+            {packageName ? (
+              <>
+                Your assessment is <span className="text-white">{packageName}</span>.{' '}
+              </>
+            ) : null}
+            Each scenario describes a situation and asks what you would do. There are no right
+            answers, only choices.
           </p>
+          {scenarioCount ? (
+            <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[13px] text-[#F3F5FA]">
+              <span>
+                {scenarioCount} scenario{scenarioCount === 1 ? '' : 's'}
+              </span>
+              <span aria-hidden className="text-[#5B6580]">·</span>
+              <span>
+                about {estimatedMinutes(scenarioCount).low}–{estimatedMinutes(scenarioCount).high}{' '}
+                minutes
+              </span>
+            </p>
+          ) : null}
         </div>
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[13px] text-red-300">
             {error}
           </div>
+        )}
+
+        {uploadProblem && (
+          <CvUploadProblem
+            message={uploadProblem}
+            onRetry={() => begin()}
+            onSkip={() => begin({ withoutCv: true })}
+            skipLabel="Begin without my CV"
+            disabled={loading}
+          />
         )}
 
         {resuming && (
@@ -203,6 +240,7 @@ export default function AssessInviteClient({
                     onClick={(e) => {
                       e.stopPropagation();
                       setFile(null);
+                      setUploadProblem('');
                     }}
                     className="text-[#5B6580] hover:text-[#FF6B6B] transition-colors p-1"
                   >
@@ -213,7 +251,7 @@ export default function AssessInviteClient({
                 <>
                   <p className="text-[13px] font-medium text-white">Drag your resume here</p>
                   <p className="text-[11.5px] text-[#5B6580] mt-1">
-                    or click to browse — PDF or DOCX, max 4MB
+                    or click to browse — PDF or DOCX, up to {RESUME_MAX_MB} MB
                   </p>
                 </>
               )}
@@ -239,7 +277,7 @@ export default function AssessInviteClient({
         )}
 
         <button
-          onClick={begin}
+          onClick={() => begin()}
           disabled={loading}
           className="w-full mt-6 bg-[#2E63F6] text-white text-[15px] font-semibold px-4 py-3.5 rounded-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_14px_rgba(46,99,246,0.4)] hover:bg-[#5B8CFF] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >

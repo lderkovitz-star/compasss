@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { getBrandName } from '@/lib/settings';
 
 interface Props {
   searchParams: { session?: string };
 }
 
-export default function AssessmentCompletePage({ searchParams }: Props) {
+export default async function AssessmentCompletePage({ searchParams }: Props) {
   const sessionId = searchParams.session || '';
+  const brand = await getBrandName();
 
   return (
     <div className="min-h-screen bg-[#0B1220] text-[#F3F5FA] selection:bg-[#2E63F6] selection:text-white flex flex-col relative overflow-x-hidden font-sans">
@@ -28,7 +30,7 @@ export default function AssessmentCompletePage({ searchParams }: Props) {
               </svg>
             </div>
             <div className="min-w-0">
-              <div className="text-[13px] sm:text-[15px] font-bold tracking-tight text-white leading-tight truncate">Compass</div>
+              <div className="text-[13px] sm:text-[15px] font-bold tracking-tight text-white leading-tight truncate">{brand}</div>
               <div className="text-[8px] sm:text-[10px] text-[#5B6580] tracking-[0.08em] uppercase leading-tight mt-0.5 font-semibold truncate hidden sm:block">Assessment Protocol</div>
             </div>
           </Link>

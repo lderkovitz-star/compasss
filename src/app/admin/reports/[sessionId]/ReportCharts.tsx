@@ -46,9 +46,9 @@ export default function ReportCharts({ dimensionScores }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Radar */}
         <div className="card-p">
-          <h3 className="text-sm font-bold text-slate-900 mb-1">Psychological Radar</h3>
+          <h3 className="text-sm font-bold text-slate-900 mb-1">Profile overview</h3>
           <p className="text-xs text-slate-400 mb-4">
-            {dimensionScores.length}-dimension cognitive profile
+            {dimensionScores.length} {dimensionScores.length === 1 ? 'dimension' : 'dimensions'}, each scored 0–100
           </p>
           <ResponsiveContainer width="100%" height={280}>
             <RadarChart data={radarData}>

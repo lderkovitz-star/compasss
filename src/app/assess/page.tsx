@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { hashInviteToken, isWellFormedInviteToken } from '@/lib/invite-token';
 import { getPublicSettings } from '@/lib/settings';
 import { getConsentPolicy } from '@/lib/consent';
-import { packHasLiveScenarios } from '@/lib/package-availability';
+import { packHasLiveScenarios, scenariosPerSitting } from '@/lib/package-availability';
 import AssessInviteClient from './AssessInviteClient';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +31,7 @@ export default async function AssessPage({
     return (
       <Notice
         title="This invitation link is not valid"
-        body="Check that you copied the whole link from your invitation email, or ask the company that invited you for a new one."
+        body="Check that you copied the whole link you were sent, or ask the company that invited you for a new one."
       />
     );
   }
@@ -48,6 +48,7 @@ export default async function AssessPage({
       sessionId: true,
       clientAccount: { select: { name: true, status: true, deletedAt: true } },
       packageId: true,
+      sessionDepth: true,
       package: { select: { name: true } },
     },
   });
@@ -56,7 +57,7 @@ export default async function AssessPage({
     return (
       <Notice
         title="This invitation link is not valid"
-        body="Check that you copied the whole link from your invitation email, or ask the company that invited you for a new one."
+        body="Check that you copied the whole link you were sent, or ask the company that invited you for a new one."
       />
     );
   }
@@ -87,6 +88,12 @@ export default async function AssessPage({
     );
   }
 
+  // Stated up front so the candidate can set the time aside. A sitting already
+  // under way keeps its own frozen list, and the page says so instead.
+  const scenarioCount = invite.sessionId
+    ? null
+    : await scenariosPerSitting(invite.packageId, invite.sessionDepth);
+
   return (
     <AssessInviteClient
       token={token}
@@ -94,6 +101,7 @@ export default async function AssessPage({
       candidateName={invite.candidateName}
       roleName={invite.targetRole}
       packageName={invite.package?.name ?? null}
+      scenarioCount={scenarioCount}
       platformName={settings.platformName}
       resuming={Boolean(invite.sessionId)}
       uploadPrefix={`tenants/${invite.clientAccountId}/resumes`}

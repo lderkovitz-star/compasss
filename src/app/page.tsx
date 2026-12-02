@@ -63,6 +63,7 @@ async function getHeadlineCounts(): Promise<{
 
 export default async function Home() {
   const settings = await getGlobalSettings();
+  const brand = resolveBrandName(settings.platformName);
   // Both counts used to be written into the page - "11 dimensions", "5+
   // scenarios" - from back when one pack was the only pack. They are whatever
   // the pack a visitor would actually run contains, so they are read from it.
@@ -154,7 +155,7 @@ export default async function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5" />
                 </svg>
               </div>
-              <div className="mt-4 text-[15px] sm:text-base font-semibold text-white">Compass Business</div>
+              <div className="mt-4 text-[15px] sm:text-base font-semibold text-white">{brand} Business</div>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[#97A2BE]">
                 Issue assessment links, rank a cohort against your job spec, and compare finalists side by side.
               </p>
@@ -400,7 +401,7 @@ export default async function Home() {
             {/* Staff entrance. Deliberately plain: a candidate reads past it,
                 and the protection is the rate-limited check behind it rather
                 than the link being hard to find. */}
-            <ClientAccessGate />
+            <ClientAccessGate brandName={brand} />
             <span className={plexMono.className}>v2.0 — executive platform</span>
           </div>
         </div>

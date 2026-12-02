@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ModalPortal from './ModalPortal';
+import { BRAND_NAME } from '@/lib/constants/brand';
 
 /**
  * The footer entrance to the console.
@@ -18,7 +19,13 @@ import ModalPortal from './ModalPortal';
  * the password route instead of a box that cannot work - without saying so,
  * since anyone can open this and "not configured" is a setup note for staff.
  */
-export default function ClientAccessGate({ label = 'Client Access' }: { label?: string }) {
+export default function ClientAccessGate({
+  label = 'Client Access',
+  brandName = BRAND_NAME,
+}: {
+  label?: string;
+  brandName?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [keyValue, setKeyValue] = useState('');
@@ -113,7 +120,7 @@ export default function ClientAccessGate({ label = 'Client Access' }: { label?: 
               <div>
                 <h2 className="text-[15px] font-semibold text-white">Client Access</h2>
                 <p className="mt-1 text-[12.5px] text-[#8E99B4]">
-                  For Continental Works staff. Candidates do not need this.
+                  For {brandName} staff. Candidates do not need this.
                 </p>
               </div>
               <button

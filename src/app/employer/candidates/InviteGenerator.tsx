@@ -31,7 +31,9 @@ export default function InviteGenerator({
     candidateEmail: '',
     packageId: defaultPackageId ?? '',
     sessionDepth: '',
-    jobContextId: savedContexts[0]?.id ?? '',
+    // Starts empty on purpose: defaulting to the last saved role is how a
+    // rushed employer attached the wrong job description to a candidate.
+    jobContextId: '',
     jobTitle: '',
     jobDescription: '',
   });
@@ -42,7 +44,7 @@ export default function InviteGenerator({
       candidateEmail: '',
       packageId: defaultPackageId ?? '',
       sessionDepth: '',
-      jobContextId: savedContexts[0]?.id ?? '',
+      jobContextId: '',
       jobTitle: '',
       jobDescription: '',
     });
@@ -125,9 +127,9 @@ export default function InviteGenerator({
               Assessment link for {generated.name}
             </h3>
             <p className="text-sm text-slate-600 mt-1">
-              Send this to the candidate. It opens their assessment directly — they will not be
-              asked for their name or email, and they cannot see the role requirements you
-              attached.
+              No email is sent, so copy this link and send it to the candidate yourself. It opens
+              their assessment directly — they will not be asked for their name or email, and they
+              cannot see the role requirements you attached.
             </p>
             <div className="flex items-center gap-2 mt-4">
               <code className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded font-mono text-xs text-slate-900 break-all">
@@ -156,6 +158,10 @@ export default function InviteGenerator({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 my-8">
             <h3 className="font-semibold text-slate-900">Generate candidate assessment link</h3>
+            <p className="text-[13px] text-slate-600 mt-1">
+              You get a link to send to the candidate yourself, by email or any message. No email
+              is sent for you.
+            </p>
 
             {error && (
               <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
@@ -186,7 +192,7 @@ export default function InviteGenerator({
                     onChange={(e) => setForm((f) => ({ ...f, candidateEmail: e.target.value }))}
                   />
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Used to identify the candidate and send their receipt.
+                    Used to identify the candidate. Nothing is emailed: you send the link yourself.
                   </p>
                 </div>
               </div>
@@ -249,6 +255,9 @@ export default function InviteGenerator({
                     value={form.jobContextId}
                     onChange={(e) => setForm((f) => ({ ...f, jobContextId: e.target.value }))}
                   >
+                    <option value="" disabled>
+                      Choose a saved role…
+                    </option>
                     {savedContexts.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.title}
