@@ -9,7 +9,6 @@ export const BRAND_TAGLINE = 'Executive Simulation & Behavioral Assessment Platf
 export const BRAND_SHORT = 'Compass';
 export const SUPPORT_EMAIL = 'support@continentalworks.com';
 export const ADMIN_EMAIL_DEFAULT = 'admin@continentalworks.com';
-export const BRAND_COPYRIGHT = `© ${new Date().getFullYear()} ${BRAND_NAME}`;
 
 
 /**

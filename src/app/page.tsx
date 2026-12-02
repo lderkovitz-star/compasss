@@ -396,7 +396,8 @@ export default async function Home() {
       {/* FOOTER */}
       <footer className="border-t border-white/10 py-6 sm:py-7">
         <div className="max-w-[1180px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs sm:text-[12.5px] text-[#5B6580] text-center sm:text-left">
-          <span>© 2026 {resolveBrandName(settings.platformName)}</span>
+          {/* The year is read when the page is rendered, so it turns over on 1 January. */}
+          <span>© {new Date().getFullYear()} {brand}</span>
           <div className="flex items-center gap-4">
             {/* Staff entrance. Deliberately plain: a candidate reads past it,
                 and the protection is the rate-limited check behind it rather
