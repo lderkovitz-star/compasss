@@ -1,4 +1,4 @@
-import { head } from '@vercel/blob';
+import { del, head } from '@vercel/blob';
 import {
   prefixForScope,
   type StorageAdapter,
@@ -29,5 +29,9 @@ export const vercelBlobAdapter: StorageAdapter = {
       throw new Error(`Could not download the file (${res.status}).`);
     }
     return res.arrayBuffer();
+  },
+
+  async remove(urls: string[]): Promise<void> {
+    if (urls.length > 0) await del(urls);
   },
 };

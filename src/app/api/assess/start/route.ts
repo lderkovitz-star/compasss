@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { hashInviteToken, isWellFormedInviteToken } from '@/lib/invite-token';
 import { getConsentPolicy, recordConsent } from '@/lib/consent';
 import { packHasLiveScenarios } from '@/lib/package-availability';
+import { CANDIDATE_DELETED } from '@/lib/candidate-delete';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -52,6 +53,10 @@ export async function POST(req: NextRequest) {
     if (!invite || invite.clientAccount.deletedAt || invite.clientAccount.status !== 'ACTIVE') {
       return NextResponse.json({ error: 'This invitation link is not valid.' }, { status: 404 });
     }
+    // Revoked too, but by a candidate delete, not by the employer.
+    if (invite.status === CANDIDATE_DELETED) {
+      return NextResponse.json({ error: 'This invitation is no longer valid.' }, { status: 410 });
+    }
     if (invite.revokedAt) {
       return NextResponse.json({ error: 'This invitation has been withdrawn.' }, { status: 410 });
     }
@@ -64,6 +69,13 @@ export async function POST(req: NextRequest) {
     // sitting began, and a refresh should not ask for it twice.
     if (invite.sessionId) {
       return NextResponse.json({ sessionId: invite.sessionId });
+    }
+
+    // Used once already, and the sitting it started is gone: the candidate was
+    // deleted. Starting again would re-create them from this invite, so a used
+    // link stays used whatever removed its sitting.
+    if (invite.consumedAt) {
+      return NextResponse.json({ error: 'This invitation has already been used.' }, { status: 410 });
     }
 
     // A pack with nothing in it - empty from the start, or emptied while the
