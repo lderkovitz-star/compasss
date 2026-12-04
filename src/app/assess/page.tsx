@@ -4,6 +4,7 @@ import { getPublicSettings } from '@/lib/settings';
 import { getConsentPolicy } from '@/lib/consent';
 import { packHasLiveScenarios, scenariosPerSitting } from '@/lib/package-availability';
 import AssessInviteClient from './AssessInviteClient';
+import { CANDIDATE_DELETED } from '@/lib/candidate-delete';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -45,6 +46,7 @@ export default async function AssessPage({
       status: true,
       expiresAt: true,
       revokedAt: true,
+      consumedAt: true,
       sessionId: true,
       clientAccount: { select: { name: true, status: true, deletedAt: true } },
       packageId: true,
@@ -58,6 +60,16 @@ export default async function AssessPage({
       <Notice
         title="This invitation link is not valid"
         body="Check that you copied the whole link you were sent, or ask the company that invited you for a new one."
+      />
+    );
+  }
+  // The candidate it was sent to has been deleted. "Withdrawn" would suggest
+  // the employer had acted, and the start route refuses it either way.
+  if (invite.status === CANDIDATE_DELETED || (invite.consumedAt && !invite.sessionId)) {
+    return (
+      <Notice
+        title="This invitation is no longer valid"
+        body="The details it was sent with have been deleted. If you need a new link, ask the company that invited you."
       />
     );
   }

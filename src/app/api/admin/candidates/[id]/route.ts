@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireAdmin, WRITE_ROLES } from '@/lib/auth';
 import { parseExternalScores } from '@/lib/external-scores';
+import { deleteCandidate } from '@/lib/candidate-delete';
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireAdmin();
@@ -59,10 +60,13 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (auth instanceof NextResponse) return auth;
 
   try {
-    await prisma.user.delete({
-      where: { id: params.id }
-    });
-    return NextResponse.json({ success: true });
+    // Not a bare user delete: the invite, queued emails and the CV file would
+    // outlive it (see candidate-delete.ts).
+    const result = await deleteCandidate(params.id);
+    if (!result.found) {
+      return NextResponse.json({ error: 'Candidate not found' }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, ...result });
   } catch (err) {
     console.error('[candidate DELETE]', err);
     return NextResponse.json({ error: 'Failed to delete candidate' }, { status: 500 });

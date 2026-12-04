@@ -58,6 +58,12 @@ export interface StorageAdapter {
 
   /** Fetches the bytes, for text extraction. */
   read(url: string): Promise<ArrayBuffer>;
+
+  /**
+   * Deletes the files. Used when a candidate is deleted, so their CV does not
+   * outlive the record that pointed at it.
+   */
+  remove(urls: string[]): Promise<void>;
 }
 
 /**
