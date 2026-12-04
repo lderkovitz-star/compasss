@@ -7,6 +7,7 @@ import InviteGenerator from './InviteGenerator';
 import { getSeatUsage } from '@/lib/seats';
 import { withoutDemoSessions } from '@/lib/demo-data';
 import { offeredPackageWhere } from '@/lib/package-availability';
+import { listSavedRoles } from '@/lib/saved-roles';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -159,12 +160,7 @@ export default async function PortalCandidatesPage({
       select: { assignedPackageId: true },
     }),
     prisma.platformSettings.findFirst({ select: { defaultClientPackageId: true } }),
-    prisma.jobContext.findMany({
-      where: { clientAccountId: session.clientAccountId, isArchived: false },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true },
-      take: 50,
-    }),
+    listSavedRoles(session.clientAccountId, 50),
     // Only packs a candidate can actually sit: none that is empty or demo.
     prisma.scenarioPackage.findMany({
       where: offeredPackageWhere(),

@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { uploadResume, RESUME_MAX_BYTES, resumeFileProblem } from '@/lib/upload-resume';
+import { uploadResume, RESUME_MAX_MB, resumeFileProblem } from '@/lib/upload-resume';
+import CvUploadProblem from '@/components/CvUploadProblem';
 
 /**
  * The public sandbox.
@@ -32,6 +33,7 @@ export default function PracticeClient({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
+  const [uploadProblem, setUploadProblem] = useState('');
   const [stage, setStage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -44,19 +46,32 @@ export default function PracticeClient({
     }
     setFile(f);
     setError('');
+    setUploadProblem('');
   }
 
-  async function begin() {
+  async function begin({ withoutCv = false }: { withoutCv?: boolean } = {}) {
     setError('');
+    setUploadProblem('');
     setLoading(true);
-    try {
-      let resumeDocumentId: string | undefined;
-      if (file) {
-        setStage('Uploading your resume…');
+
+    // Optional, so a failed upload stops here with a choice rather than
+    // leaving the run unable to start.
+    let resumeDocumentId: string | undefined;
+    if (file && !withoutCv) {
+      setStage('Uploading your resume…');
+      try {
         const uploaded = await uploadResume(file, { prefix: 'intake/resumes' });
         resumeDocumentId = uploaded.documentId;
+      } catch (err) {
+        setUploadProblem(err instanceof Error ? err.message : 'Your CV could not be uploaded.');
+        setLoading(false);
+        setStage('');
+        return;
       }
+    }
+    if (withoutCv) setFile(null);
 
+    try {
       setStage('Setting up your practice run…');
       const res = await fetch('/api/practice/start', {
         method: 'POST',
@@ -99,6 +114,18 @@ export default function PracticeClient({
         {error && (
           <div className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[13px] text-red-300">
             {error}
+          </div>
+        )}
+
+        {uploadProblem && (
+          <div className="mt-5">
+            <CvUploadProblem
+              message={uploadProblem}
+              onRetry={() => begin()}
+              onSkip={() => begin({ withoutCv: true })}
+              skipLabel="Start without my CV"
+              disabled={loading}
+            />
           </div>
         )}
 
@@ -155,14 +182,25 @@ export default function PracticeClient({
                 <>
                   <p className="text-[13px] font-medium text-white truncate">{file.name}</p>
                   <p className="mt-1 text-xs text-[#5B6580]">
-                    {(file.size / 1024).toFixed(0)} KB · click to choose a different file
+                    {(file.size / 1024).toFixed(0)} KB · click to choose a different file ·{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFile(null);
+                        setUploadProblem('');
+                      }}
+                      className="underline hover:text-[#FF6B6B]"
+                    >
+                      remove
+                    </button>
                   </p>
                 </>
               ) : (
                 <>
                   <p className="text-[13px] font-medium text-white">Drop a PDF or DOCX here</p>
                   <p className="mt-1 text-xs text-[#5B6580]">
-                    or click to choose one · up to {Math.round(RESUME_MAX_BYTES / 1024 / 1024)} MB
+                    or click to choose one · up to {RESUME_MAX_MB} MB
                   </p>
                 </>
               )}
@@ -179,7 +217,7 @@ export default function PracticeClient({
               />
               <span>
                 <span className="block text-[14px] font-medium text-white">
-                  Join the Continental Talent Registry
+                  Join the {platformName} Talent Registry
                 </span>
                 <span className="mt-1 block text-[13px] leading-relaxed text-[#97A2BE]">
                   Your result is kept and can be surfaced to employers searching the registry. Leave
@@ -218,7 +256,7 @@ export default function PracticeClient({
           </div>
 
           <button
-            onClick={begin}
+            onClick={() => begin()}
             disabled={loading}
             className="w-full rounded-xl bg-[#2E63F6] py-4 text-[14.5px] font-semibold text-white transition-colors hover:bg-[#5B8CFF] disabled:opacity-50 disabled:cursor-not-allowed"
           >

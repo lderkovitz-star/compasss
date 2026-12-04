@@ -63,6 +63,18 @@ export async function assignmentRefusal(packageId: string): Promise<string | nul
  * starts from an invitation already sent, so demo content still counts: hiding
  * it must not break a link someone already holds.
  */
+/**
+ * How many scenarios a new sitting of this pack runs: the whole pack, or the
+ * first `depth` of it. The same rule resolveScenarioOrder applies when the
+ * sitting starts, so the invite page can state the length beforehand.
+ */
+export async function scenariosPerSitting(packageId: string, depth: number | null): Promise<number> {
+  const live = await prisma.scenario.count({
+    where: { packageId, deletedAt: null, package: { deletedAt: null } },
+  });
+  return depth && depth > 0 ? Math.min(depth, live) : live;
+}
+
 export async function packHasLiveScenarios(packageId: string): Promise<boolean> {
   const live = await prisma.scenario.count({
     where: { packageId, deletedAt: null, package: { deletedAt: null } },

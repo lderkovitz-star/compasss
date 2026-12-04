@@ -3,13 +3,18 @@ import { Inter } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "react-hot-toast";
 import "./globals.css";
+import { getBrandName } from "@/lib/settings";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
-export const metadata: Metadata = {
-  title: "Compass — Executive Assessment Platform",
-  description: "AI-powered cognitive and behavioral assessment platform for executive talent evaluation.",
-};
+// The tab title carries the brand from Settings, like every page does.
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBrandName();
+  return {
+    title: `${brand} — Executive Assessment Platform`,
+    description: "AI-powered cognitive and behavioral assessment platform for executive talent evaluation.",
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

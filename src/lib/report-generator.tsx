@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import { prisma } from './db';
+import { getBrandName } from './settings';
 
 const styles = StyleSheet.create({
   page: {
@@ -80,7 +81,7 @@ interface ScoreData {
   finalScore: number;
 }
 
-const ReportDocument = ({ user, scores }: { user: any, scores: ScoreData[] }) => (
+const ReportDocument = ({ user, scores, brandName }: { user: any, scores: ScoreData[], brandName: string }) => (
   <Document>
     <Page size="A4" style={styles.page}>
       <View style={styles.header}>
@@ -102,7 +103,7 @@ const ReportDocument = ({ user, scores }: { user: any, scores: ScoreData[] }) =>
       </View>
 
       <Text style={styles.footer}>
-        Confidential Report — Generated securely by Compass System
+        Confidential Report — Generated securely by {brandName}
       </Text>
     </Page>
   </Document>
@@ -121,6 +122,9 @@ export async function generateReportPDF(sessionId: string): Promise<Buffer> {
 
   if (!session) throw new Error('Session not found');
 
-  const pdfBuffer = await renderToBuffer(<ReportDocument user={session.user} scores={session.finalScores} />);
+  const brandName = await getBrandName();
+  const pdfBuffer = await renderToBuffer(
+    <ReportDocument user={session.user} scores={session.finalScores} brandName={brandName} />
+  );
   return pdfBuffer as Buffer;
 }

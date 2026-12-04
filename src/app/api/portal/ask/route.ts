@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requireClient } from '@/lib/portal-auth';
 import { askEvaluator, MAX_CANDIDATES } from '@/lib/ai/evaluator-query';
 import { consumeRateLimit } from '@/lib/rate-limit';
+import { messageForClient } from '@/lib/ai/client-message';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 90;
@@ -59,8 +60,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'The question could not be answered.';
-    console.error('[portal ask]', error);
-    return NextResponse.json({ error: message }, { status: 400 });
+    const { message, status } = messageForClient(error, 'portal ask', 'The question could not be answered.');
+    return NextResponse.json({ error: message }, { status });
   }
 }

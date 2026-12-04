@@ -3,8 +3,10 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { uploadResume, RESUME_MAX_BYTES } from '@/lib/upload-resume';
+import { uploadResume, resumeFileProblem, RESUME_MAX_MB } from '@/lib/upload-resume';
+import { BRAND_NAME } from '@/lib/constants/brand';
 import ConsentCheckbox from '@/components/ConsentCheckbox';
+import CvUploadProblem from '@/components/CvUploadProblem';
 
 interface FormState {
   name: string;
@@ -35,32 +37,32 @@ export default function IntakeClient({
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [uploadProblem, setUploadProblem] = useState('');
   const [stage, setStage] = useState('');
   const [consent, setConsent] = useState(false);
 
-  const displayBrand = platformName || 'Compass';
+  const displayBrand = platformName || BRAND_NAME;
 
   function handleFile(f: File | null) {
     if (!f) return;
-    const valid = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-    const nameLower = f.name.toLowerCase();
-    const isAllowedExt = nameLower.endsWith('.pdf') || nameLower.endsWith('.docx');
-
-    if (!valid.includes(f.type) && !isAllowedExt) {
-      setError('Please upload a PDF or DOCX file.');
-      return;
-    }
-    if (f.size > RESUME_MAX_BYTES) {
-      setError(`That file is ${(f.size / 1024 / 1024).toFixed(1)} MB. The limit is 25 MB.`);
+    const problem = resumeFileProblem(f);
+    if (problem) {
+      setError(problem);
       return;
     }
     setFile(f);
     setError('');
+    setUploadProblem('');
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await start();
+  }
+
+  async function start({ withoutCv = false }: { withoutCv?: boolean } = {}) {
     setError('');
+    setUploadProblem('');
 
     const trimmedName = form.name.trim();
     const trimmedEmail = form.email.trim();
@@ -84,19 +86,30 @@ export default function IntakeClient({
       return;
     }
     setLoading(true);
+
+    // The resume goes straight to storage from the browser, so the request
+    // below carries only its id and stays well under any body limit. It is
+    // optional, so a failed upload stops here with a choice.
+    let resumeDocumentId: string | undefined;
+    if (file && !withoutCv) {
+      setStage('Uploading your resume…');
+      try {
+        const uploaded = await uploadResume(file, { prefix: 'intake/resumes' });
+        resumeDocumentId = uploaded.documentId;
+      } catch (err) {
+        setUploadProblem(err instanceof Error ? err.message : 'Your CV could not be uploaded.');
+        setLoading(false);
+        setStage('');
+        return;
+      }
+    }
+    if (withoutCv) setFile(null);
+
+    // Started after the upload, so a slow upload cannot use up this limit.
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 45000);
 
     try {
-      // The resume goes straight to storage from the browser, so this request
-      // carries only its id and stays well under any body limit.
-      let resumeDocumentId: string | undefined;
-      if (file) {
-        setStage('Uploading your resume…');
-        const uploaded = await uploadResume(file, { prefix: 'intake/resumes' });
-        resumeDocumentId = uploaded.documentId;
-      }
-
       setStage('Setting up your assessment…');
       const res = await fetch('/api/intake', {
         method: 'POST',
@@ -192,6 +205,15 @@ export default function IntakeClient({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 animate-slide-up">
+          {uploadProblem && (
+            <CvUploadProblem
+              message={uploadProblem}
+              onRetry={() => start()}
+              onSkip={() => start({ withoutCv: true })}
+              skipLabel="Continue without my CV"
+              disabled={loading}
+            />
+          )}
           {error && (
             <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 sm:p-4 text-xs sm:text-[14px] text-red-400 flex items-center gap-3 backdrop-blur-md">
               <svg className="h-5 w-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,7 +310,7 @@ export default function IntakeClient({
                     <p className="text-[14px] font-semibold text-white">{file.name}</p>
                     <p className="text-[12px] text-[#97A2BE]">{(file.size / 1024).toFixed(0)} KB · Ready to upload</p>
                   </div>
-                  <button type="button" onClick={e => { e.stopPropagation(); setFile(null); }} className="ml-3 text-[#5B6580] hover:text-[#FF6B6B] transition-colors p-1">
+                  <button type="button" onClick={e => { e.stopPropagation(); setFile(null); setUploadProblem(''); }} className="ml-3 text-[#5B6580] hover:text-[#FF6B6B] transition-colors p-1">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -302,7 +324,7 @@ export default function IntakeClient({
                     </svg>
                   </div>
                   <p className="text-[13px] font-medium text-white mb-1">Drag & drop your resume here</p>
-                  <p className="text-[11.5px] text-[#5B6580]">or click to browse — PDF or DOCX, max 25MB</p>
+                  <p className="text-[11.5px] text-[#5B6580]">or click to browse — PDF or DOCX, up to {RESUME_MAX_MB} MB</p>
                 </>
               )}
             </div>

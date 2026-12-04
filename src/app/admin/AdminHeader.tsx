@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
+import { resolveBrandName } from '@/lib/constants/brand';
 
 const PAGE_TITLES: Record<string, { title: string; desc: string }> = {
   '/admin': { title: 'Operational Overview', desc: 'Real-time assessment metrics and system health' },
@@ -24,9 +25,10 @@ interface AdminHeaderProps {
   adminRole?: string | null;
   adminImageUrl?: string | null;
   onMenuToggle?: () => void;
+  platformName?: string;
 }
 
-export default function AdminHeader({ adminEmail, adminName, adminRole, adminImageUrl, onMenuToggle }: AdminHeaderProps) {
+export default function AdminHeader({ adminEmail, adminName, adminRole, adminImageUrl, onMenuToggle, platformName }: AdminHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const router = useRouter();
@@ -34,7 +36,7 @@ export default function AdminHeader({ adminEmail, adminName, adminRole, adminIma
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  const pageInfo = PAGE_TITLES[pathname] ?? { title: 'Admin Panel', desc: 'Compass Management Console' };
+  const pageInfo = PAGE_TITLES[pathname] ?? { title: 'Admin Panel', desc: `${resolveBrandName(platformName)} Management Console` };
   const displayName = adminName || adminEmail.split('@')[0];
   const initials = displayName.slice(0, 2).toUpperCase();
   const role = adminRole || 'ADMIN';

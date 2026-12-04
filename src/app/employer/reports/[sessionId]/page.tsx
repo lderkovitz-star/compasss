@@ -6,6 +6,7 @@ import PortalShell from '../../PortalShell';
 import ScoringVersionNotice from '@/components/ScoringVersionNotice';
 import ReportExportButtons from '@/components/ReportExportButtons';
 import ConsentRecord from '@/components/ConsentRecord';
+import { getBrandName } from '@/lib/settings';
 // Renamed: this page also exports the route config `dynamic`.
 import nextDynamic from 'next/dynamic';
 
@@ -148,6 +149,7 @@ export default async function PortalReportPage({
               </div>
             )}
             <ReportExportButtons
+              brandName={await getBrandName()}
               candidateName={report.user?.name ?? 'Candidate'}
               candidateEmail={report.user?.email ?? ''}
               targetRole={report.jobContext?.title ?? report.user?.targetRole ?? ''}

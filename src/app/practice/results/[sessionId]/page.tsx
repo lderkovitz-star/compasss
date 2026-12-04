@@ -160,7 +160,9 @@ export default async function PracticeResultsPage({
             <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
               <div className="px-5 py-4 border-b border-white/10">
                 <h2 className="font-semibold text-white">
-                  Strongest {shown.length} of {ranked.length} dimensions
+                  {withheld > 0
+                    ? `Your ${shown.length} highest of ${ranked.length} dimensions`
+                    : `Your ${ranked.length} ${ranked.length === 1 ? 'dimension' : 'dimensions'}, highest first`}
                 </h2>
                 {thin > 0 && wellEvidenced.length > 0 && (
                   <p className="mt-1 text-xs text-[#97A2BE]">

@@ -4,6 +4,7 @@ import { requireClient } from '@/lib/portal-auth';
 import { compareCandidates, MAX_COMPARE } from '@/lib/ai/cohort';
 import { resolveJobSpec } from '@/lib/ai/cohort-rank';
 import { consumeRateLimit } from '@/lib/rate-limit';
+import { messageForClient } from '@/lib/ai/client-message';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -53,12 +54,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, ...comparison });
   } catch (error) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: error instanceof Error ? error.message : 'The comparison could not be produced.',
-      },
-      { status: 400 }
+    const { message, status } = messageForClient(
+      error,
+      'portal compare',
+      'The comparison could not be produced.'
     );
+    return NextResponse.json({ ok: false, error: message }, { status });
   }
 }

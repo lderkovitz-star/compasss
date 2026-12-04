@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BRAND_NAME } from "@/lib/constants/brand";
 
 /**
  * Downloads a finished report as PDF or Excel.
@@ -11,6 +12,18 @@ import { useState } from "react";
  * it on screen. Everything is rendered in the browser from props, so no
  * report data passes through a second endpoint to be exported.
  */
+
+/**
+ * Where a score sits on the 0-100 scale. The dimensions are dispositions, so a
+ * low score describes a tendency rather than a failing: the level says how much
+ * of it the answers showed, not how good the candidate is.
+ */
+function scoreLevel(score: number): string {
+  if (score >= 80) return "Very high";
+  if (score >= 60) return "High";
+  if (score >= 40) return "Moderate";
+  return "Low";
+}
 
 interface DimensionScore {
   name: string;
@@ -40,6 +53,8 @@ interface ExportButtonsProps {
   candidateNotes?: string | null;
   dimensionScores: DimensionScore[];
   responses: Response[];
+  /** The platform name from Settings; the PDF header and footer carry it. */
+  brandName?: string;
 }
 
 export default function ExportButtons({
@@ -55,6 +70,7 @@ export default function ExportButtons({
   candidateNotes,
   dimensionScores,
   responses,
+  brandName = BRAND_NAME,
 }: ExportButtonsProps) {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [excelLoading, setExcelLoading] = useState(false);
@@ -79,7 +95,7 @@ export default function ExportButtons({
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(22);
       doc.setFont("helvetica", "bold");
-      doc.text("Compass", margin, 20);
+      doc.text(brandName, margin, 20);
       doc.setFontSize(9);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(191, 219, 254); // blue-200
@@ -146,18 +162,18 @@ export default function ExportButtons({
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(12);
       doc.setFont("helvetica", "bold");
-      doc.text("Cognitive Dimension Breakdown", margin, y);
+      doc.text("Dimension scores", margin, y);
       y += 6;
 
       autoTable(doc, {
         startY: y,
         margin: { left: margin, right: margin },
-        head: [["Dimension", "Category", "Score", "Rating"]],
+        head: [["Dimension", "Category", "Score", "Level"]],
         body: dimensionScores.map((d) => [
           d.name,
           d.category,
           `${d.score} / 100`,
-          d.score >= 80 ? "Excellent" : d.score >= 60 ? "Good" : d.score >= 40 ? "Average" : "Needs Work",
+          scoreLevel(d.score),
         ]),
         theme: 'grid',
         headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontSize: 9, fontStyle: "bold", lineColor: [226, 232, 240], lineWidth: 0.1 },
@@ -166,15 +182,6 @@ export default function ExportButtons({
           0: { fontStyle: "bold", cellWidth: 70 },
           2: { halign: "center", cellWidth: 25 },
           3: { halign: "center", cellWidth: 30, fontStyle: "bold" },
-        },
-        willDrawCell: (data) => {
-          if (data.section === "body" && data.column.index === 3) {
-            const score = dimensionScores[data.row.index]?.score ?? 0;
-            if (score >= 80) data.cell.styles.textColor = [21, 128, 61]; // green-700
-            else if (score >= 60) data.cell.styles.textColor = [29, 78, 216]; // blue-700
-            else if (score >= 40) data.cell.styles.textColor = [180, 83, 9]; // amber-700
-            else data.cell.styles.textColor = [185, 28, 28]; // red-700
-          }
         },
       });
 
@@ -218,7 +225,7 @@ export default function ExportButtons({
         doc.setPage(i);
         doc.setFontSize(7);
         doc.setTextColor(148, 163, 184);
-        doc.text(`Compass Platform  |  Page ${i} of ${totalPages}`, pageW / 2, pageH - 8, { align: "center" });
+        doc.text(`${brandName}  |  Page ${i} of ${totalPages}`, pageW / 2, pageH - 8, { align: "center" });
         doc.setDrawColor(226, 232, 240);
         doc.line(margin, pageH - 12, pageW - margin, pageH - 12);
       }
@@ -244,7 +251,7 @@ export default function ExportButtons({
 
       // @ts-ignore
       const wb = new ExcelJS.Workbook();
-      wb.creator = "Compass Intelligence";
+      wb.creator = brandName;
       wb.created = new Date();
 
       // Style constants
@@ -277,7 +284,7 @@ export default function ExportButtons({
       ];
 
       // Top Title Banner
-      const titleRow = wsSummary.addRow(["COMPASS EXECUTIVE ASSESSMENT REPORT"]);
+      const titleRow = wsSummary.addRow([`${brandName.toUpperCase()} EXECUTIVE ASSESSMENT REPORT`]);
       titleRow.height = 28;
       wsSummary.mergeCells('A1:G1');
       titleRow.getCell(1).fill = navyHeaderFill;
@@ -345,10 +352,10 @@ export default function ExportButtons({
       addGridRow("Email Address", candidateEmail, "Target Role", targetRole || "Not specified");
       addGridRow("Assessment Package", packageName, "Total Scenarios Completed", `${responses.length} Scenarios`);
       addGridRow(
-        "Overall Cognitive Score",
+        "Overall Score",
         `${overallScore} / 100`,
-        "Performance Band",
-        overallScore >= 80 ? "Tier 1 - Executive Ready (Excellent)" : overallScore >= 60 ? "Tier 2 - Strong Contender (Good)" : overallScore >= 40 ? "Tier 3 - Developing (Average)" : "Tier 4 - Needs Work",
+        "Score Level",
+        scoreLevel(overallScore),
         true
       );
       if (candidateNotes) {
@@ -358,14 +365,14 @@ export default function ExportButtons({
       wsSummary.addRow([]); // Blank spacer
 
       // Dimension Scores Table Section
-      const addDimHeader = wsSummary.addRow(["2. COGNITIVE DIMENSION BREAKDOWN (11-DIMENSION PROFILE)"]);
+      const addDimHeader = wsSummary.addRow([`2. DIMENSION SCORES (${dimensionScores.length} ${dimensionScores.length === 1 ? "DIMENSION" : "DIMENSIONS"})`]);
       addDimHeader.height = 20;
       wsSummary.mergeCells(`A${addDimHeader.number}:G${addDimHeader.number}`);
       addDimHeader.getCell(1).fill = subHeaderFill;
       addDimHeader.getCell(1).font = { name: 'Segoe UI', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
       addDimHeader.getCell(1).border = borderThin;
 
-      const dimTableHead = wsSummary.addRow(["#", "Code", "Dimension Name", "Category", "Score (/100)", "Percentile", "Rating"]);
+      const dimTableHead = wsSummary.addRow(["#", "Code", "Dimension Name", "Category", "Score (/100)", "Percentile", "Level"]);
       dimTableHead.height = 22;
       dimTableHead.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
       dimTableHead.eachCell((cell, colNum) => {
@@ -375,7 +382,7 @@ export default function ExportButtons({
       });
 
       dimensionScores.forEach((d, idx) => {
-        const rating = d.score >= 80 ? "Excellent" : d.score >= 60 ? "Good" : d.score >= 40 ? "Average" : "Needs Work";
+        const rating = scoreLevel(d.score);
         const row = wsSummary.addRow([
           idx + 1,
           d.code,
@@ -396,11 +403,8 @@ export default function ExportButtons({
           } else if (colNum === 5) {
             cell.font = { name: 'Segoe UI', size: 9, bold: true, color: { argb: 'FF0F172A' } };
           } else if (colNum === 7) {
-            cell.font = { name: 'Segoe UI', size: 9, bold: true };
-            if (d.score >= 80) cell.font.color = { argb: 'FF15803D' }; // Green
-            else if (d.score >= 60) cell.font.color = { argb: 'FF1D4ED8' }; // Blue
-            else if (d.score >= 40) cell.font.color = { argb: 'FFB45309' }; // Amber
-            else cell.font.color = { argb: 'FFB91C1C' }; // Red
+            // One colour for every level: a low disposition score is not a warning.
+            cell.font = { name: 'Segoe UI', size: 9, bold: true, color: { argb: 'FF334155' } };
           } else {
             cell.font = { name: 'Segoe UI', size: 9, color: { argb: 'FF334155' } };
           }
@@ -411,11 +415,11 @@ export default function ExportButtons({
       const dimSummaryRow = wsSummary.addRow([
         "",
         "",
-        "Average Cognitive Score",
+        "Overall Score",
         "Overall Dimension Mean",
         `${overallScore} / 100`,
         "—",
-        overallScore >= 80 ? "Excellent" : overallScore >= 60 ? "Good" : overallScore >= 40 ? "Average" : "Needs Work"
+        scoreLevel(overallScore)
       ]);
       dimSummaryRow.height = 21;
       dimSummaryRow.eachCell((cell, colNum) => {

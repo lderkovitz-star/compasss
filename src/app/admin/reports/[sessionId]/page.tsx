@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import ExportButtons from "@/components/ReportExportButtons";
 import ScoringVersionNotice from "@/components/ScoringVersionNotice";
 import ConsentRecord from "@/components/ConsentRecord";
+import { getBrandName } from "@/lib/settings";
 
 const ReportCharts = dynamic(() => import("@/components/ReportCharts"), { 
   ssr: false,
@@ -127,6 +128,7 @@ export default async function ReportPage({ params }: { params: { sessionId: stri
           </div>
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end">
             <ExportButtons
+              brandName={await getBrandName()}
               candidateName={session.user?.name ?? "Candidate"}
               candidateEmail={session.user?.email ?? ""}
               targetRole={session.user?.targetRole ?? ""}

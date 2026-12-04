@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireAdmin, WRITE_ROLES } from '@/lib/auth';
 import { defaultConsentStatement } from '@/lib/consent';
-import { resolveBrandName, resolveSupportEmail } from '@/lib/constants/brand';
+import { BRAND_NAME, SUPPORT_EMAIL, resolveBrandName, resolveSupportEmail } from '@/lib/constants/brand';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,8 +36,8 @@ export async function GET() {
     if (!settings) {
       settings = await prisma.platformSettings.create({
         data: {
-          platformName: 'Compass',
-          supportEmail: 'support@continentalworks.com',
+          platformName: BRAND_NAME,
+          supportEmail: SUPPORT_EMAIL,
           antiCheat: true,
           blindUiMode: true,
         },
