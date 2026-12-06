@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BRAND_NAME } from "@/lib/constants/brand";
+import { answerTabNote } from "@/lib/tab-activity";
 
 /**
  * Downloads a finished report as PDF or Excel.
@@ -38,6 +39,16 @@ interface Response {
   scenario: { sequenceOrder: number; narrativeText: string } | null;
   option: { optionCode: string; optionText: string } | null;
   timeSpentMs: number;
+  /** Tab activity for this answer; serverElapsedMs is null before tracking began. */
+  serverElapsedMs?: number | null;
+  tabSwitches?: number | null;
+  hiddenMs?: number | null;
+}
+
+/** The sitting's tab-activity line (lib/tab-activity.ts), and whether the candidate left the tab. */
+interface TabActivityLine {
+  summary: string;
+  leftTab: boolean;
 }
 
 interface ExportButtonsProps {
@@ -55,6 +66,8 @@ interface ExportButtonsProps {
   responses: Response[];
   /** The platform name from Settings; the PDF header and footer carry it. */
   brandName?: string;
+  /** Shown under the candidate details in the PDF and on the Excel summary sheet. */
+  tabActivity?: TabActivityLine | null;
 }
 
 export default function ExportButtons({
@@ -71,6 +84,7 @@ export default function ExportButtons({
   dimensionScores,
   responses,
   brandName = BRAND_NAME,
+  tabActivity = null,
 }: ExportButtonsProps) {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [excelLoading, setExcelLoading] = useState(false);
@@ -157,6 +171,22 @@ export default function ExportButtons({
       doc.text("OVERALL SCORE", pageW - margin - 20, y + 24, { align: "center" });
 
       y += 48;
+
+      // ── Tab activity, under the candidate details ──────────────
+      if (tabActivity) {
+        const label = "Tab activity:";
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(15, 23, 42);
+        doc.text(label, margin, y - 7);
+        const indent = doc.getTextWidth(label) + 2;
+        doc.setFont("helvetica", "normal");
+        if (tabActivity.leftTab) doc.setTextColor(180, 83, 9); // amber-700
+        else doc.setTextColor(71, 85, 105);
+        const lines: string[] = doc.splitTextToSize(tabActivity.summary, pageW - margin * 2 - indent);
+        doc.text(lines, margin + indent, y - 7);
+        y += 4 * lines.length;
+      }
 
       // ── Dimension Scores table ──────────────────────────────
       doc.setTextColor(15, 23, 42);
@@ -358,6 +388,22 @@ export default function ExportButtons({
         scoreLevel(overallScore),
         true
       );
+      if (tabActivity) {
+        // One label, and the line across the rest of the row.
+        const row = wsSummary.addRow(["Tab Activity", "", tabActivity.summary]);
+        row.height = 20;
+        wsSummary.mergeCells(`A${row.number}:B${row.number}`);
+        wsSummary.mergeCells(`C${row.number}:G${row.number}`);
+        row.getCell(1).fill = labelBgFill;
+        row.getCell(1).font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF475569' } };
+        row.getCell(3).font = tabActivity.leftTab
+          ? { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FFB45309' } } // amber-700
+          : { name: 'Segoe UI', size: 9.5, color: { argb: 'FF0F172A' } };
+        for (let i = 1; i <= 7; i++) {
+          row.getCell(i).border = borderThin;
+          row.getCell(i).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+        }
+      }
       if (candidateNotes) {
         addGridRow("Candidate Notes", candidateNotes, "Report Generated At", new Date().toLocaleString());
       }
@@ -446,7 +492,9 @@ export default function ExportButtons({
           { header: "Selected Choice", key: "code", width: 16 },
           { header: "Selected Decision Action", key: "ans", width: 55 },
           { header: "Decision Time (s)", key: "time", width: 18 },
-          { header: "Decision Pace", key: "pace", width: 22 }
+          { header: "Decision Pace", key: "pace", width: 22 },
+          // Only when the page passed the sitting's tab activity.
+          ...(tabActivity ? [{ header: "Left Tab", key: "tab", width: 18 }] : [])
         ];
 
         const respHeadRow = wsResp.getRow(1);
@@ -466,14 +514,18 @@ export default function ExportButtons({
             r.option?.optionCode ?? "—",
             r.option?.optionText ?? "—",
             seconds > 0 ? `${seconds}s` : "—",
-            speedPace
+            speedPace,
+            ...(tabActivity
+              ? [answerTabNote({ serverElapsedMs: r.serverElapsedMs ?? null, tabSwitches: r.tabSwitches ?? null, hiddenMs: r.hiddenMs ?? null })]
+              : [])
           ]);
+          const leftThisOne = !!tabActivity && (r.serverElapsedMs ?? null) !== null && (r.tabSwitches ?? 0) > 0;
 
           row.eachCell((cell, colNum) => {
             cell.border = borderThin;
             cell.alignment = {
               vertical: 'top',
-              horizontal: (colNum === 1 || colNum === 2 || colNum === 4 || colNum === 6 || colNum === 7) ? 'center' : 'left',
+              horizontal: (colNum === 1 || colNum === 2 || colNum === 4 || colNum >= 6) ? 'center' : 'left',
               wrapText: colNum === 3 || colNum === 5
             };
 
@@ -481,6 +533,8 @@ export default function ExportButtons({
               cell.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF2563EB' } };
             } else if (colNum === 6) {
               cell.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
+            } else if (colNum === 8 && leftThisOne) {
+              cell.font = { name: 'Segoe UI', size: 9, bold: true, color: { argb: 'FFB45309' } }; // amber-700
             } else {
               cell.font = { name: 'Segoe UI', size: 9, color: { argb: 'FF334155' } };
             }
@@ -497,7 +551,8 @@ export default function ExportButtons({
           "",
           `Average decision pace: ${avgSec} seconds per scenario`,
           `${totalSec}s`,
-          "—"
+          "—",
+          ...(tabActivity ? ["—"] : [])
         ]);
         totalRow.height = 22;
         totalRow.eachCell((cell, colNum) => {
