@@ -14,6 +14,12 @@
  * costs nothing. Before this, every scenario had the same fixed limit, so the
  * time spent reading counted as slow deciding.
  *
+ * One exception: an answer that comes faster than the text can be read
+ * (TOO_FAST_WPM) earns no speed points. It is not a fast decision, because the
+ * candidate cannot have read what they decided on. Without this, a candidate who
+ * answers everything in seconds without reading would score the highest
+ * Decisiveness.
+ *
  * Pure functions only, with no database or server imports. The scoring engine,
  * the AI prompt, the report pages and the Excel export (built in the browser)
  * all apply the same rule from here.
@@ -21,6 +27,9 @@
 
 /** A careful reading pace, in words a minute. */
 export const READING_WPM = 200;
+
+/** Faster than anyone reads with understanding: an answer this quick earns no speed points. */
+export const TOO_FAST_WPM = 600;
 
 /** The most speed points one answer can earn. Decisiveness adds up to 40 more for stability. */
 export const MAX_SPEED_POINTS = 60;
@@ -69,11 +78,21 @@ export function decisionClock(s: ClockScenarioText & { timeLimitSec: number }): 
 }
 
 /**
+ * Whether an answer came faster than the scenario's text can be read at
+ * TOO_FAST_WPM. An answer with no recorded time is never too fast.
+ */
+export function tooFastToHaveRead(timeSpentMs: number, clock: DecisionClock): boolean {
+  return timeSpentMs > 0 && timeSpentMs / 1000 < (clock.words / TOO_FAST_WPM) * 60;
+}
+
+/**
  * Speed points for one answer (0-60). An answer with no recorded time keeps
- * the full points, as it did before the clock changed.
+ * the full points, as it did before the clock changed. An answer faster than
+ * the text can be read gets none.
  */
 export function speedPoints(timeSpentMs: number, clock: DecisionClock): number {
   if (!(timeSpentMs > 0)) return MAX_SPEED_POINTS;
+  if (tooFastToHaveRead(timeSpentMs, clock)) return 0;
   const share = (clock.allowanceSec - timeSpentMs / 1000) / clock.windowSec;
   return MAX_SPEED_POINTS * Math.min(1, Math.max(0, share));
 }
@@ -87,21 +106,29 @@ export const PACE_LABELS = {
   fast: 'Fast / Decisive (<20s)',
   standard: 'Standard Pace (20-60s)',
   deliberate: 'Deliberate (>60s)',
+  tooFast: 'Too fast to have read',
 } as const;
 
 /**
  * The Excel's "Decision Pace" for one answer. It uses the same 20 s and 60 s
  * bands as before, now counted beyond the scenario's reading time. "—" when no
- * time was recorded.
+ * time was recorded, and "Too fast to have read" for an answer that came faster
+ * than the text can be read.
  */
 export function decisionPaceLabel(timeSpentMs: number, clock: DecisionClock | null): string {
   if (!(timeSpentMs > 0) || !clock) return '—';
+  if (tooFastToHaveRead(timeSpentMs, clock)) return PACE_LABELS.tooFast;
   const seconds = Math.round(decidingSec(timeSpentMs, clock));
   return seconds < 20 ? PACE_LABELS.fast : seconds <= 60 ? PACE_LABELS.standard : PACE_LABELS.deliberate;
 }
 
-/** The AI's view of one answer's timing, e.g. "Took 84.0s of 179s allowed (about 89s to read + 90s to decide)". */
+/**
+ * The AI's view of one answer's timing, e.g. "Took 84.0s of 179s allowed
+ * (about 89s to read + 90s to decide)". If the answer came faster than the
+ * text can be read, it adds ", faster than the text can be read".
+ */
 export function describeTiming(timeSpentMs: number, clock: DecisionClock): string {
   const seconds = (timeSpentMs / 1000).toFixed(1);
-  return `Took ${seconds}s of ${Math.round(clock.allowanceSec)}s allowed (about ${Math.round(clock.readingSec)}s to read + ${Math.round(clock.windowSec)}s to decide)`;
+  const tooFast = tooFastToHaveRead(timeSpentMs, clock) ? ', faster than the text can be read' : '';
+  return `Took ${seconds}s of ${Math.round(clock.allowanceSec)}s allowed (about ${Math.round(clock.readingSec)}s to read + ${Math.round(clock.windowSec)}s to decide)${tooFast}`;
 }

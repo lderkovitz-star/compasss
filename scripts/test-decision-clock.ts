@@ -2,6 +2,7 @@
  * Checks src/lib/decision-clock.ts, the hidden clock behind Decisiveness:
  * - what counts as the text the candidate reads
  * - speed points at the edges of the reading time and the decision window
+ * - no speed points for an answer faster than the text can be read
  * - the trait average
  * - the Excel's Decision Pace label
  * - the AI's timing line
@@ -12,6 +13,8 @@ import fs from 'fs';
 import path from 'path';
 import {
   READING_WPM,
+  TOO_FAST_WPM,
+  tooFastToHaveRead,
   countWords,
   servedWords,
   decisionClock,
@@ -111,7 +114,7 @@ check('a decision time of 0 or less still gives a 1 s window', decisionClock(sce
 console.log('\nSpeed points (60 at most)');
 const pts = (ms: number, c = c300) => speedPoints(ms, c);
 check('no recorded time keeps the full 60, as before', pts(0) === 60 && pts(-1000) === 60);
-check('an answer within the reading time earns the full 60', pts(1) === 60 && pts(45000) === 60 && pts(89999) === 60);
+check('an answer within the reading time (but not too fast) earns the full 60', pts(30000) === 60 && pts(45000) === 60 && pts(89999) === 60);
 check('an answer exactly at the end of the reading time earns 60', pts(90000) === 60);
 check('halfway through the decision window: 30', near(pts(135000), 30));
 check('at reading time + window: 0', pts(180000) === 0);
@@ -126,6 +129,24 @@ check(
   `${pts(short.readingSec * 1000 + 10000, short).toFixed(3)} vs ${pts(long.readingSec * 1000 + 10000, long).toFixed(3)}`
 );
 check('seconds beyond the reading time: 0 within it, then the excess', decidingSec(60000, c300) === 0 && near(decidingSec(125500, c300), 35.5));
+
+console.log(`\nFaster than the text can be read (${TOO_FAST_WPM} words a minute)`);
+check('300 words: under 30 s is too fast to have read', tooFastToHaveRead(29999, c300) && tooFastToHaveRead(1, c300));
+check('300 words: 30 s or more is not', !tooFastToHaveRead(30000, c300) && !tooFastToHaveRead(45000, c300));
+check('no recorded time is never too fast', !tooFastToHaveRead(0, c300) && !tooFastToHaveRead(-5, c300));
+check('a too-fast answer earns no speed points', pts(1) === 0 && pts(15000) === 0 && pts(29999) === 0);
+check('from 30 s on, the full 60 again (still within the reading time)', pts(30000) === 60);
+check('no recorded time still keeps the full 60', pts(0) === 60);
+const fastest = packReading.map((c) => (c.words / TOO_FAST_WPM) * 60).sort((a, b) => a - b);
+check(
+  'client pack: too fast means under 16.6 s (shortest scenario) to 43.2 s (longest)',
+  near(fastest[0], 16.6) && near(fastest[fastest.length - 1], 43.2),
+  `${fastest[0].toFixed(1)}-${fastest[fastest.length - 1].toFixed(1)} s`
+);
+check(
+  'a reader at 300 words a minute who decides at once is never caught',
+  packReading.every((c) => !tooFastToHaveRead((c.words / 300) * 60 * 1000, c))
+);
 
 console.log('\nDecisiveness (speed + stability, averaged)');
 const traits = computeDeterministicTraits([
@@ -150,6 +171,14 @@ check(
   computeDeterministicTraits([{ timeSpentMs: long.readingSec * 1000, clock: long, decisionPath: [] }]).decisiveness === 100
 );
 check(
+  'answering everything in 15 s without reading: no speed points, Decisiveness = stability only (40)',
+  computeDeterministicTraits([
+    { timeSpentMs: 15000, clock: c300, decisionPath: [] },
+    { timeSpentMs: 15000, clock: long, decisionPath: [] },
+    { timeSpentMs: 15000, clock: short, decisionPath: [] },
+  ]).decisiveness === 40
+);
+check(
   'the other two traits are unchanged by the clock',
   traits.riskTolerance === 50 && traits.resourcePreservation === 50
 );
@@ -157,6 +186,8 @@ check(
 console.log('\nExcel "Decision Pace" (counted beyond the reading time)');
 const pace = (ms: number, c: typeof c300 | null = c300) => decisionPaceLabel(ms, c);
 check('no recorded time, or no scenario: —', pace(0) === '—' && pace(95000, null) === '—');
+check('faster than the text can be read: "Too fast to have read"', pace(29999) === 'Too fast to have read' && pace(1) === PACE_LABELS.tooFast);
+check('from 30 s on (300 words): Fast / Decisive again', pace(30000) === PACE_LABELS.fast);
 check('within the reading time: Fast / Decisive', pace(60000) === PACE_LABELS.fast);
 check('19.4 s beyond the reading time: Fast / Decisive', pace(109400) === PACE_LABELS.fast);
 check('19.5 s rounds to 20: Standard Pace', pace(109500) === PACE_LABELS.standard);
@@ -176,6 +207,8 @@ const line = describeTiming(84000, c300);
 check('time taken against the allowance, with its two parts', line === 'Took 84.0s of 180s allowed (about 90s to read + 90s to decide)', line);
 const realistic = describeTiming(84000, decisionClock(scenario(296)));
 check('a typical 296-word scenario', realistic === 'Took 84.0s of 179s allowed (about 89s to read + 90s to decide)', realistic);
+const skim = describeTiming(15000, c300);
+check('an answer faster than the text can be read says so', skim === 'Took 15.0s of 180s allowed (about 90s to read + 90s to decide), faster than the text can be read', skim);
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
 if (failures) process.exitCode = 1;
