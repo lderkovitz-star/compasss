@@ -1,0 +1,181 @@
+/**
+ * Checks src/lib/decision-clock.ts, the hidden clock behind Decisiveness:
+ * - what counts as the text the candidate reads
+ * - speed points at the edges of the reading time and the decision window
+ * - the trait average
+ * - the Excel's Decision Pace label
+ * - the AI's timing line
+ *
+ *   npx ts-node --compiler-options '{"module":"commonjs"}' scripts/test-decision-clock.ts
+ */
+import fs from 'fs';
+import path from 'path';
+import {
+  READING_WPM,
+  countWords,
+  servedWords,
+  decisionClock,
+  speedPoints,
+  decidingSec,
+  decisionPaceLabel,
+  describeTiming,
+  PACE_LABELS,
+} from '../src/lib/decision-clock';
+import { computeDeterministicTraits } from '../src/lib/scoring';
+
+let failures = 0;
+const check = (label: string, pass: boolean, detail = '') => {
+  console.log(`${pass ? '  PASS' : '  FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`);
+  if (!pass) failures++;
+};
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
+// A scenario the candidate reads as exactly n words, with the given decision time.
+const scenario = (n: number, timeLimitSec = 90) => ({
+  narrativeText: words(n),
+  decisionPoint: null,
+  options: [] as { optionText: string }[],
+  timeLimitSec,
+});
+
+console.log('\nWhat the candidate reads');
+check('words split on any whitespace, ends trimmed', countWords('  One  two\nthree\tfour ') === 4);
+check('empty and missing text count 0', countWords('') === 0 && countWords(null) === 0 && countWords(undefined) === 0);
+check(
+  'served words = story + decision point + every option text',
+  servedWords({ narrativeText: 'a b c', decisionPoint: 'd e', options: [{ optionText: 'f' }, { optionText: 'g h i j' }] }) === 10
+);
+
+// The served count the hidden-clock test sittings measured from the database
+// (story + decision point + option texts) for every scenario in the client pack.
+const SERVED: Record<string, number> = {
+  'CW-001': 259, 'CW-002': 371, 'CW-003': 379, 'CW-004': 333, 'CW-005': 376, 'CW-006': 424,
+  'CW-007': 346, 'CW-008': 402, 'CW-009': 347, 'CW-010': 382, 'CW-011': 400, 'CW-012': 383,
+  'CW-013': 400, 'CW-014': 372, 'CW-015': 383, 'CW-016': 432, 'CW-017': 418, 'CW-018': 273,
+  'CW-019': 212, 'CW-020': 282, 'CW-021': 255, 'CW-022': 290, 'CW-023': 271, 'CW-024': 259,
+  'CW-025': 264, 'CW-026': 278, 'CW-027': 254, 'CW-028': 288, 'CW-029': 354, 'CW-030': 295,
+  'CW-031': 290, 'CW-032': 297, 'CW-033': 302, 'CW-034': 280, 'CW-035': 310, 'CW-036': 322,
+  'CW-037': 276, 'CW-038': 297, 'CW-039': 296, 'CW-040': 372, 'CW-041': 352, 'CW-042': 294,
+  'CW-043': 334, 'CW-044': 203, 'CW-045': 260, 'CW-046': 248, 'CW-047': 240, 'CW-048': 199,
+  'CW-049': 191, 'CW-050': 166,
+};
+type PackScenario = {
+  externalRef: string;
+  title?: string;
+  narrativeText: string;
+  decisionPoint?: string | null;
+  timeLimitSec?: number;
+  options: { title?: string; text: string }[];
+};
+const pack = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', 'prisma', 'packs', 'cabin-in-the-woods.json'), 'utf8')
+) as { scenarios: PackScenario[] };
+const mismatched = pack.scenarios.filter(
+  (s) =>
+    servedWords({
+      narrativeText: s.narrativeText,
+      decisionPoint: s.decisionPoint ?? null,
+      options: s.options.map((o) => ({ optionText: o.text })),
+    }) !== SERVED[s.externalRef]
+);
+check(
+  `client pack: all ${pack.scenarios.length} scenarios count the same words the sittings were served`,
+  pack.scenarios.length === 50 && mismatched.length === 0,
+  mismatched.map((s) => s.externalRef).join(', ') || '50 of 50'
+);
+const withTitles = pack.scenarios.filter(
+  (s) =>
+    countWords(s.title) + s.options.reduce((n, o) => n + countWords(o.title), 0) > 0
+).length;
+check('titles are not counted: the pack has titles, yet the counts above match', withTitles > 0, `${withTitles} scenarios have titles`);
+const packReading = pack.scenarios.map((s) =>
+  decisionClock({
+    narrativeText: s.narrativeText,
+    decisionPoint: s.decisionPoint ?? null,
+    options: s.options.map((o) => ({ optionText: o.text })),
+    timeLimitSec: s.timeLimitSec ?? 90,
+  })
+);
+const readings = packReading.map((c) => c.readingSec).sort((a, b) => a - b);
+check(
+  `client pack at ${READING_WPM} words a minute: reading takes 49.8 s to 129.6 s, every decision window 90 s`,
+  near(readings[0], 49.8) && near(readings[readings.length - 1], 129.6) && packReading.every((c) => c.windowSec === 90),
+  `${readings[0].toFixed(1)}-${readings[readings.length - 1].toFixed(1)} s`
+);
+
+console.log('\nThe clock for one scenario');
+const c300 = decisionClock(scenario(300));
+check('300 words: 90 s to read at 200 a minute, + 90 s window = 180 s allowed', c300.words === 300 && near(c300.readingSec, 90) && c300.windowSec === 90 && near(c300.allowanceSec, 180));
+check('a decision time of 0 or less still gives a 1 s window', decisionClock(scenario(10, 0)).windowSec === 1 && decisionClock(scenario(10, -5)).windowSec === 1);
+
+console.log('\nSpeed points (60 at most)');
+const pts = (ms: number, c = c300) => speedPoints(ms, c);
+check('no recorded time keeps the full 60, as before', pts(0) === 60 && pts(-1000) === 60);
+check('an answer within the reading time earns the full 60', pts(1) === 60 && pts(45000) === 60 && pts(89999) === 60);
+check('an answer exactly at the end of the reading time earns 60', pts(90000) === 60);
+check('halfway through the decision window: 30', near(pts(135000), 30));
+check('at reading time + window: 0', pts(180000) === 0);
+check('later than that: still 0, never negative', pts(181000) === 0 && pts(600000) === 0);
+check('one second into the window costs 60/90 of a point', near(pts(91000), 60 - 60 / 90));
+const short = decisionClock(scenario(166));
+const long = decisionClock(scenario(432));
+check(
+  'the same 10 s spent deciding earns the same points on the shortest and the longest scenario',
+  near(pts(short.readingSec * 1000 + 10000, short), pts(long.readingSec * 1000 + 10000, long)) &&
+    near(pts(long.readingSec * 1000 + 10000, long), 60 * (80 / 90)),
+  `${pts(short.readingSec * 1000 + 10000, short).toFixed(3)} vs ${pts(long.readingSec * 1000 + 10000, long).toFixed(3)}`
+);
+check('seconds beyond the reading time: 0 within it, then the excess', decidingSec(60000, c300) === 0 && near(decidingSec(125500, c300), 35.5));
+
+console.log('\nDecisiveness (speed + stability, averaged)');
+const traits = computeDeterministicTraits([
+  // 60 speed + 40 stability
+  { timeSpentMs: 60000, clock: c300, decisionPath: [], optionWeightScore: 0 },
+  // 30 speed + 30 stability (one revisit)
+  {
+    timeSpentMs: 135000,
+    clock: c300,
+    decisionPath: [
+      { optionId: 'a', event: 'click', timestampMs: 1 },
+      { optionId: 'a', event: 'revisit', timestampMs: 2 },
+    ],
+    optionWeightScore: 0,
+  },
+  // 0 speed + 40 stability
+  { timeSpentMs: 200000, clock: c300, decisionPath: null, optionWeightScore: 0 },
+]);
+check('(100 + 60 + 40) / 3 rounds to 67', traits.decisiveness === 67, String(traits.decisiveness));
+check(
+  'a careful reader of a long scenario loses nothing for reading: answer at reading time + 0 s',
+  computeDeterministicTraits([{ timeSpentMs: long.readingSec * 1000, clock: long, decisionPath: [] }]).decisiveness === 100
+);
+check(
+  'the other two traits are unchanged by the clock',
+  traits.riskTolerance === 50 && traits.resourcePreservation === 50
+);
+
+console.log('\nExcel "Decision Pace" (counted beyond the reading time)');
+const pace = (ms: number, c: typeof c300 | null = c300) => decisionPaceLabel(ms, c);
+check('no recorded time, or no scenario: —', pace(0) === '—' && pace(95000, null) === '—');
+check('within the reading time: Fast / Decisive', pace(60000) === PACE_LABELS.fast);
+check('19.4 s beyond the reading time: Fast / Decisive', pace(109400) === PACE_LABELS.fast);
+check('19.5 s rounds to 20: Standard Pace', pace(109500) === PACE_LABELS.standard);
+check('60.4 s rounds to 60: Standard Pace', pace(150400) === PACE_LABELS.standard);
+check('60.5 s rounds to 61: Deliberate', pace(150500) === PACE_LABELS.deliberate);
+check(
+  'the labels keep their names',
+  PACE_LABELS.fast === 'Fast / Decisive (<20s)' && PACE_LABELS.standard === 'Standard Pace (20-60s)' && PACE_LABELS.deliberate === 'Deliberate (>60s)'
+);
+check(
+  'a 108 s answer on a 432-word scenario is Fast (it was Deliberate on raw time)',
+  pace(108000, long) === PACE_LABELS.fast
+);
+
+console.log('\nThe AI\'s timing line');
+const line = describeTiming(84000, c300);
+check('time taken against the allowance, with its two parts', line === 'Took 84.0s of 180s allowed (about 90s to read + 90s to decide)', line);
+const realistic = describeTiming(84000, decisionClock(scenario(296)));
+check('a typical 296-word scenario', realistic === 'Took 84.0s of 179s allowed (about 89s to read + 90s to decide)', realistic);
+
+console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
+if (failures) process.exitCode = 1;

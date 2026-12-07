@@ -12,9 +12,10 @@ discovers the gap during a pilot rather than during a demo.
 ## What it does
 
 **Runs a scenario-based decision simulation.** A candidate works through a
-pack of situations, each with two or more defensible options, under a per
-scenario time limit. There is no visible countdown — pacing is recorded, not
-performed at the candidate.
+pack of situations, each with two or more defensible options. Each scenario
+allows the time needed to read it at a careful pace plus a decision window.
+There is no visible countdown — pacing is recorded, not performed at the
+candidate.
 
 **Scores against the pack's own traits.** Every pack declares its own
 dimensions. Scores are normalised against the range that pack could actually

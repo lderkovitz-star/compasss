@@ -1,12 +1,15 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
+import { decisionClock, speedPoints, type DecisionClock } from './decision-clock';
 
 /**
  * Server-side only scoring engine.
  * NEVER import this from any client component or API route that the candidate can access during a test.
  *
  * Deterministic Rubric:
- *   - Decisiveness      (0-100): Speed of first action, dwell time, option switch frequency
+ *   - Decisiveness      (0-100): How soon each answer came once the scenario could be read
+ *                                (lib/decision-clock.ts), and how rarely the candidate went back to
+ *                                an option picked earlier
  *   - Risk Tolerance    (0-100): Risk level of chosen options under time pressure
  *   - ResourcePreservation (0-100): Conservative vs aggressive option tradeoffs
  *
@@ -32,7 +35,8 @@ export interface TraitScores {
 export function computeDeterministicTraits(
   responses: Array<{
     timeSpentMs: number;
-    timeLimitSec: number;
+    /** The scenario's hidden clock: its reading time plus its decision window. */
+    clock: DecisionClock;
     decisionPath: DecisionEvent[] | null;
     optionWeightScore?: number; // raw dimension weight (positive = high risk, negative = conservative)
   }>
@@ -42,13 +46,14 @@ export function computeDeterministicTraits(
   }
 
   // ── DECISIVENESS ─────────────────────────────────────────────────────────────
-  // Faster first action + fewer switches = higher decisiveness
+  // Speed (up to 60): how much of the scenario's decision window was left when the
+  // answer came. The window starts after the time needed to read the scenario at a
+  // careful pace, so reading a long scenario costs nothing (lib/decision-clock.ts).
+  // Stability (up to 40): 10 off for each return to an option picked earlier.
   let totalDecisivenessPoints = 0;
   for (const r of responses) {
     const switchCount = (r.decisionPath || []).filter(e => e.event === 'revisit').length;
-    const timeRatio = Math.min(1, r.timeSpentMs / (r.timeLimitSec * 1000));
-    // Invert timeRatio: faster = higher score
-    const speedScore = (1 - timeRatio) * 60; // max 60 points from speed
+    const speedScore = speedPoints(r.timeSpentMs, r.clock); // max 60 points from speed
     const stabilityScore = Math.max(0, 40 - switchCount * 10); // max 40 from stability
     totalDecisivenessPoints += speedScore + stabilityScore;
   }
@@ -256,6 +261,8 @@ export async function computeFinalScores(sessionId: string) {
       minScore: range?.min ?? null,
       scenariosScored: range?.scenarios ?? 0,
       exercised,
+      // Dimension scoring is unchanged since v2. The session's own version
+      // moved to 3 when Decisiveness started counting from the reading time.
       scoringVersion: 2,
     };
 
@@ -270,7 +277,16 @@ export async function computeFinalScores(sessionId: string) {
   const responses = await prisma.response.findMany({
     where: { sessionId },
     include: {
-      scenario: { select: { timeLimitSec: true } },
+      // What the candidate was shown, for the scenario's reading time
+      // (lib/decision-clock.ts), and its decision window.
+      scenario: {
+        select: {
+          timeLimitSec: true,
+          narrativeText: true,
+          decisionPoint: true,
+          options: { select: { optionText: true } },
+        },
+      },
       option: {
         include: {
           scores: { select: { weightScore: true } },
@@ -281,7 +297,12 @@ export async function computeFinalScores(sessionId: string) {
 
   const traitInputs = responses.map(r => ({
     timeSpentMs: r.timeSpentMs,
-    timeLimitSec: r.scenario?.timeLimitSec ?? 60,
+    clock: decisionClock({
+      narrativeText: r.scenario?.narrativeText ?? '',
+      decisionPoint: r.scenario?.decisionPoint ?? null,
+      options: r.scenario?.options ?? [],
+      timeLimitSec: r.scenario?.timeLimitSec ?? 60,
+    }),
     decisionPath: (r.decisionPath as DecisionEvent[] | null),
     optionWeightScore: r.option?.scores.reduce((sum, s) => sum + s.weightScore, 0) ?? 0,
   }));
@@ -295,9 +316,11 @@ export async function computeFinalScores(sessionId: string) {
       status: 'COMPLETED',
       completedAt: new Date(),
       traitScores: traitScores as any,
-      // Marks which normalisation produced this report. v1 numbers came from
-      // the fixed /500 divisor and are not comparable with v2.
-      scoringVersion: 2,
+      // Marks which scoring produced this report. v1 numbers came from the
+      // fixed /500 divisor and are not comparable with v2. v3: Decisiveness
+      // speed counts from each scenario's reading time (lib/decision-clock.ts);
+      // the dimension scores are v2's, so their finalScore rows still say 2.
+      scoringVersion: 3,
       // The ranges these scores were normalised against, kept so a later edit
       // to option weights cannot silently restate a finished report.
       scoringBasis: basis as any,

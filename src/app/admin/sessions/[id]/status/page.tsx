@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ArrowLeft } from "lucide-react";
 import LiveStatusClient from "./LiveStatusClient";
+import { decisionClock } from "@/lib/decision-clock";
 
 export default async function SessionLiveStatusPage({ params }: { params: { id: string } }) {
   const session = await prisma.assessmentSession.findUnique({
@@ -13,7 +14,14 @@ export default async function SessionLiveStatusPage({ params }: { params: { id: 
         include: {
           scenarios: {
             orderBy: { sequenceOrder: 'asc' },
-            select: { id: true, narrativeText: true, sequenceOrder: true, timeLimitSec: true }
+            select: {
+              id: true,
+              narrativeText: true,
+              sequenceOrder: true,
+              timeLimitSec: true,
+              decisionPoint: true,
+              options: { select: { optionText: true } },
+            }
           }
         }
       }
@@ -78,7 +86,14 @@ export default async function SessionLiveStatusPage({ params }: { params: { id: 
         <LiveStatusClient 
           sessionId={session.id} 
           initialData={initialData} 
-          scenarios={session.package.scenarios}
+          scenarios={session.package.scenarios.map((s) => ({
+            id: s.id,
+            narrativeText: s.narrativeText,
+            sequenceOrder: s.sequenceOrder,
+            // The hidden allowance: time to read the scenario at a careful
+            // pace plus its decision window (lib/decision-clock.ts).
+            expectedSec: Math.round(decisionClock(s).allowanceSec),
+          }))}
           totalScenarios={session.package.scenarios.length}
         />
       </main>

@@ -23,6 +23,8 @@
  * string, and the system prompt says which to trust.
  */
 
+import { describeTiming, type DecisionClock } from '../decision-clock';
+
 export type DecisionRecord = {
   sequence: number;
   title: string | null;
@@ -31,7 +33,8 @@ export type DecisionRecord = {
   chosen: { code: string; title: string | null; text: string } | null;
   alternatives: string[];
   timeSpentMs: number;
-  timeLimitSec: number;
+  /** The scenario's hidden clock (lib/decision-clock.ts): reading time plus decision window. */
+  clock: DecisionClock;
   revisits: number;
 };
 
@@ -87,7 +90,6 @@ function describeDecisions(decisions: DecisionRecord[]): string {
 
   return decisions
     .map((d) => {
-      const seconds = (d.timeSpentMs / 1000).toFixed(1);
       const lines = [
         `Scenario ${d.sequence}${d.title ? `: ${d.title}` : ''}`,
         `  Situation: ${d.briefing}`,
@@ -102,7 +104,7 @@ function describeDecisions(decisions: DecisionRecord[]): string {
         lines.push(`  Passed over: ${d.alternatives.join(' | ')}`);
       }
       lines.push(
-        `  Took ${seconds}s of ${d.timeLimitSec}s allowed${d.revisits > 0 ? `, revisited options ${d.revisits} time(s)` : ''}.`
+        `  ${describeTiming(d.timeSpentMs, d.clock)}${d.revisits > 0 ? `, revisited options ${d.revisits} time(s)` : ''}.`
       );
       return lines.join('\n');
     })

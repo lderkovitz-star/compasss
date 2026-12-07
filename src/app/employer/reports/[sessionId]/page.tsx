@@ -8,6 +8,7 @@ import ReportExportButtons from '@/components/ReportExportButtons';
 import ConsentRecord from '@/components/ConsentRecord';
 import { getBrandName } from '@/lib/settings';
 import { summarizeTabActivity } from '@/lib/tab-activity';
+import { decisionClock } from '@/lib/decision-clock';
 // Renamed: this page also exports the route config `dynamic`.
 import nextDynamic from 'next/dynamic';
 
@@ -74,7 +75,17 @@ export default async function PortalReportPage({
           serverElapsedMs: true,
           tabSwitches: true,
           hiddenMs: true,
-          scenario: { select: { sequenceOrder: true, narrativeText: true } },
+          // What the candidate was shown and the decision window: the Excel's
+          // Decision Pace counts from the scenario's reading time.
+          scenario: {
+            select: {
+              sequenceOrder: true,
+              narrativeText: true,
+              decisionPoint: true,
+              timeLimitSec: true,
+              options: { select: { optionText: true } },
+            },
+          },
           option: { select: { optionCode: true, optionText: true } },
         },
       },
@@ -178,7 +189,10 @@ export default async function PortalReportPage({
               tabActivity={{ summary: tab.summary, leftTab: tab.switches > 0 }}
               responses={report.responses.map((r) => ({
                 id: r.id,
-                scenario: r.scenario,
+                scenario: r.scenario
+                  ? { sequenceOrder: r.scenario.sequenceOrder, narrativeText: r.scenario.narrativeText }
+                  : null,
+                clock: r.scenario ? decisionClock(r.scenario) : null,
                 option: r.option,
                 timeSpentMs: r.timeSpentMs,
                 serverElapsedMs: r.serverElapsedMs,

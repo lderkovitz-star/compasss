@@ -7,6 +7,7 @@ import ScoringVersionNotice from "@/components/ScoringVersionNotice";
 import ConsentRecord from "@/components/ConsentRecord";
 import { getBrandName } from "@/lib/settings";
 import { summarizeTabActivity } from "@/lib/tab-activity";
+import { decisionClock } from "@/lib/decision-clock";
 
 const ReportCharts = dynamic(() => import("@/components/ReportCharts"), { 
   ssr: false,
@@ -30,6 +31,9 @@ interface DBResponse {
   scenario: {
     sequenceOrder: number;
     narrativeText: string;
+    decisionPoint: string | null;
+    timeLimitSec: number;
+    options: { optionText: string }[];
   } | null;
   option: {
     optionCode: string;
@@ -77,7 +81,9 @@ async function getReport(sessionId: string) {
         orderBy: { finalScore: "desc" },
       },
       responses: {
-        include: { scenario: true, option: true },
+        // The scenario's option texts too: the Excel's Decision Pace counts
+        // from the time needed to read everything the candidate was shown.
+        include: { scenario: { include: { options: { select: { optionText: true } } } }, option: true },
         orderBy: { submittedAt: "asc" },
       },
     },
@@ -135,6 +141,7 @@ export default async function ReportPage({ params }: { params: { sessionId: stri
               responses={((session.responses || []) as unknown as DBResponse[]).map(r => ({
                 id: r.id,
                 scenario: r.scenario ? { sequenceOrder: r.scenario.sequenceOrder, narrativeText: r.scenario.narrativeText } : null,
+                clock: r.scenario ? decisionClock(r.scenario) : null,
                 option: r.option ? { optionCode: r.option.optionCode, optionText: r.option.optionText } : null,
                 timeSpentMs: r.timeSpentMs,
                 serverElapsedMs: r.serverElapsedMs,

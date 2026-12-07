@@ -10,6 +10,7 @@ import {
 } from './prompt';
 import { ProviderError, type CandidateTier } from './types';
 import { parseExternalScores, describeExternalScores } from '../external-scores';
+import { decisionClock } from '../decision-clock';
 
 export type Evaluation = {
   tier: CandidateTier;
@@ -101,7 +102,12 @@ export async function evaluateSession(
         .filter((o) => o.id !== r.option?.id)
         .map((o) => `${o.optionCode}${o.title ? ` (${o.title})` : ''}: ${o.optionText}`),
       timeSpentMs: r.timeSpentMs,
-      timeLimitSec: r.scenario?.timeLimitSec ?? 90,
+      clock: decisionClock({
+        narrativeText: r.scenario?.narrativeText ?? '',
+        decisionPoint: r.scenario?.decisionPoint ?? null,
+        options: r.scenario?.options ?? [],
+        timeLimitSec: r.scenario?.timeLimitSec ?? 90,
+      }),
       revisits: path.filter((e) => e.event === 'revisit').length,
     };
   });

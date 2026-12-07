@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BRAND_NAME } from "@/lib/constants/brand";
 import { answerTabNote } from "@/lib/tab-activity";
+import { decisionPaceLabel, type DecisionClock } from "@/lib/decision-clock";
 
 /**
  * Downloads a finished report as PDF or Excel.
@@ -39,6 +40,8 @@ interface Response {
   scenario: { sequenceOrder: number; narrativeText: string } | null;
   option: { optionCode: string; optionText: string } | null;
   timeSpentMs: number;
+  /** The scenario's hidden clock (lib/decision-clock.ts), worked out on the server; the Excel's pace counts from its reading time. */
+  clock: DecisionClock | null;
   /** Tab activity for this answer; serverElapsedMs is null before tracking began. */
   serverElapsedMs?: number | null;
   tabSwitches?: number | null;
@@ -492,7 +495,7 @@ export default function ExportButtons({
           { header: "Selected Choice", key: "code", width: 16 },
           { header: "Selected Decision Action", key: "ans", width: 55 },
           { header: "Decision Time (s)", key: "time", width: 18 },
-          { header: "Decision Pace", key: "pace", width: 22 },
+          { header: "Decision Pace (beyond reading time)", key: "pace", width: 34 },
           // Only when the page passed the sitting's tab activity.
           ...(tabActivity ? [{ header: "Left Tab", key: "tab", width: 18 }] : [])
         ];
@@ -505,7 +508,9 @@ export default function ExportButtons({
 
         responses.forEach((r, idx) => {
           const seconds = r.timeSpentMs ? Math.round(r.timeSpentMs / 1000) : 0;
-          const speedPace = seconds === 0 ? "—" : seconds < 20 ? "Fast / Decisive (<20s)" : seconds <= 60 ? "Standard Pace (20-60s)" : "Deliberate (>60s)";
+          // Counted beyond the time needed to read the scenario, so a careful
+          // reader of a long scenario is not labelled deliberate for reading it.
+          const speedPace = decisionPaceLabel(r.timeSpentMs, r.clock);
 
           const row = wsResp.addRow([
             idx + 1,

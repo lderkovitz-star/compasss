@@ -58,7 +58,7 @@ achievable in that session, so packs of different sizes stay comparable.
 | `title` | no | Short name for the scenario |
 | `narrativeText` | yes | The situation the candidate reads |
 | `decisionPoint` | no | The question itself, shown under the narrative |
-| `timeLimitSec` | no | Defaults to 90 |
+| `timeLimitSec` | no | Decision time in seconds; defaults to 90. Never shown to the candidate: Decisiveness counts it from the time needed to read the scenario (story, question and option texts) at 200 words a minute |
 | `options[].label` | yes | `A`, `B`, `C`… Two or more per scenario; four is not a limit |
 | `options[].title` | no | Short name for the choice |
 | `options[].text` | yes | The choice as the candidate reads it |

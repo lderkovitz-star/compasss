@@ -16,7 +16,8 @@ interface ScenarioMeta {
   id: string;
   narrativeText: string;
   sequenceOrder: number;
-  timeLimitSec: number;
+  /** Reading time at a careful pace + the decision window, in seconds. */
+  expectedSec: number;
 }
 
 export default function LiveStatusClient({
@@ -166,7 +167,7 @@ export default function LiveStatusClient({
                 Scenario {currentScenario.sequenceOrder}
               </span>
               <span className="text-xs text-slate-400">
-                Expected Time: {currentScenario.timeLimitSec}s
+                Expected Time: {currentScenario.expectedSec}s
               </span>
             </div>
             <p className="text-lg font-medium leading-relaxed mt-4">
