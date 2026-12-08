@@ -18,7 +18,9 @@
  * (TOO_FAST_WPM) earns no speed points. It is not a fast decision, because the
  * candidate cannot have read what they decided on. Without this, a candidate who
  * answers everything in seconds without reading would score the highest
- * Decisiveness.
+ * Decisiveness. From that line the points rise evenly with the time taken, and
+ * the rule above applies in full from FULL_SPEED_WPM. A hard cut would let a
+ * fraction of a second either side of the line decide all 60 points.
  *
  * Pure functions only, with no database or server imports. The scoring engine,
  * the AI prompt, the report pages and the Excel export (built in the browser)
@@ -30,6 +32,12 @@ export const READING_WPM = 200;
 
 /** Faster than anyone reads with understanding: an answer this quick earns no speed points. */
 export const TOO_FAST_WPM = 600;
+
+/**
+ * A fast but real reading pace. An answer at this pace or slower can earn the
+ * full speed points; between TOO_FAST_WPM and this, the points rise evenly.
+ */
+export const FULL_SPEED_WPM = 400;
 
 /** The most speed points one answer can earn. Decisiveness adds up to 40 more for stability. */
 export const MAX_SPEED_POINTS = 60;
@@ -100,13 +108,18 @@ export function tooFastToHaveRead(timeSpentMs: number, clock: DecisionClock): bo
 /**
  * Speed points for one answer (0-60). An answer with no recorded time keeps
  * the full points, as it did before the clock changed. An answer faster than
- * the text can be read gets none.
+ * the text can be read gets none, and the points rise evenly from there to
+ * the FULL_SPEED_WPM pace.
  */
 export function speedPoints(timeSpentMs: number, clock: DecisionClock): number {
   if (!(timeSpentMs > 0)) return MAX_SPEED_POINTS;
-  if (tooFastToHaveRead(timeSpentMs, clock)) return 0;
-  const share = (clock.allowanceSec - timeSpentMs / 1000) / clock.windowSec;
-  return MAX_SPEED_POINTS * Math.min(1, Math.max(0, share));
+  const seconds = timeSpentMs / 1000;
+  const tooFastSec = (clock.words / TOO_FAST_WPM) * 60;
+  const fullSpeedSec = (clock.words / FULL_SPEED_WPM) * 60;
+  // 0 at the too-fast line, 1 at the full-speed pace. A scenario with no words has no line.
+  const readShare = fullSpeedSec > tooFastSec ? (seconds - tooFastSec) / (fullSpeedSec - tooFastSec) : 1;
+  const windowShare = (clock.allowanceSec - seconds) / clock.windowSec;
+  return MAX_SPEED_POINTS * Math.min(1, Math.max(0, Math.min(readShare, windowShare)));
 }
 
 /** Seconds taken beyond the scenario's reading time: 0 when the answer came within it. */

@@ -49,7 +49,8 @@ export function computeDeterministicTraits(
   // Speed (up to 60): how much of the scenario's decision window was left when the
   // answer came. The window starts after the time needed to read the scenario at a
   // careful pace, so reading a long scenario costs nothing (lib/decision-clock.ts).
-  // An answer faster than the text can be read earns no speed points.
+  // An answer faster than the text can be read earns no speed points; from there
+  // the points rise evenly, up to the full amount at 400 words a minute.
   // Stability (up to 40): 10 off for each return to an option picked earlier.
   let totalDecisivenessPoints = 0;
   for (const r of responses) {

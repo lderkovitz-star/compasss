@@ -2,7 +2,8 @@
  * Checks src/lib/decision-clock.ts, the hidden clock behind Decisiveness:
  * - what counts as the text the candidate reads
  * - speed points at the edges of the reading time and the decision window
- * - no speed points for an answer faster than the text can be read
+ * - no speed points for an answer faster than the text can be read, rising
+ *   evenly from there to the full points at 400 words a minute
  * - the trait average
  * - the Excel's Decision Pace label
  * - the AI's timing line
@@ -15,6 +16,7 @@ import path from 'path';
 import {
   READING_WPM,
   TOO_FAST_WPM,
+  FULL_SPEED_WPM,
   tooFastToHaveRead,
   countWords,
   servedWords,
@@ -117,7 +119,7 @@ check('a decision time of 0 or less still gives a 1 s window', decisionClock(sce
 console.log('\nSpeed points (60 at most)');
 const pts = (ms: number, c = c300) => speedPoints(ms, c);
 check('no recorded time keeps the full 60, as before', pts(0) === 60 && pts(-1000) === 60);
-check('an answer within the reading time (but not too fast) earns the full 60', pts(30000) === 60 && pts(45000) === 60 && pts(89999) === 60);
+check('an answer within the reading time, at 400 words a minute or slower, earns the full 60', pts(45000) === 60 && pts(60000) === 60 && pts(89999) === 60);
 check('an answer exactly at the end of the reading time earns 60', pts(90000) === 60);
 check('halfway through the decision window: 30', near(pts(135000), 30));
 check('at reading time + window: 0', pts(180000) === 0);
@@ -133,12 +135,25 @@ check(
 );
 check('seconds beyond the reading time: 0 within it, then the excess', decidingSec(60000, c300) === 0 && near(decidingSec(125500, c300), 35.5));
 
-console.log(`\nFaster than the text can be read (${TOO_FAST_WPM} words a minute)`);
+console.log(`\nFaster than the text can be read (${TOO_FAST_WPM} words a minute), full points again from ${FULL_SPEED_WPM}`);
 check('300 words: under 30 s is too fast to have read', tooFastToHaveRead(29999, c300) && tooFastToHaveRead(1, c300));
 check('300 words: 30 s or more is not', !tooFastToHaveRead(30000, c300) && !tooFastToHaveRead(45000, c300));
 check('no recorded time is never too fast', !tooFastToHaveRead(0, c300) && !tooFastToHaveRead(-5, c300));
 check('a too-fast answer earns no speed points', pts(1) === 0 && pts(15000) === 0 && pts(29999) === 0);
-check('from 30 s on, the full 60 again (still within the reading time)', pts(30000) === 60);
+check('at the line itself (30 s for 300 words): still 0', pts(30000) === 0);
+check('halfway to the 400-words pace (37.5 s): 30', near(pts(37500), 30), pts(37500).toFixed(3));
+check('at 400 words a minute (45 s): the full 60', pts(45000) === 60);
+check(
+  '432 words: 43.0 s earns 0 and 43.4 s under 1 point (a hard cut gave 0 and 60)',
+  pts(43000, long) === 0 && pts(43400, long) > 0 && pts(43400, long) < 1,
+  `${pts(43000, long).toFixed(2)} and ${pts(43400, long).toFixed(2)}`
+);
+let neverFalls = true;
+for (let ms = 0, prev = -1; ms <= 90000; ms += 100) {
+  if (ms > 0 && pts(ms) < prev) neverFalls = false;
+  if (ms > 0) prev = pts(ms);
+}
+check('up to the end of the reading time, a slower answer never earns fewer points', neverFalls);
 check('no recorded time still keeps the full 60', pts(0) === 60);
 const fastest = packReading.map((c) => (c.words / TOO_FAST_WPM) * 60).sort((a, b) => a - b);
 check(
@@ -147,8 +162,8 @@ check(
   `${fastest[0].toFixed(1)}-${fastest[fastest.length - 1].toFixed(1)} s`
 );
 check(
-  'a reader at 300 words a minute who decides at once is never caught',
-  packReading.every((c) => !tooFastToHaveRead((c.words / 300) * 60 * 1000, c))
+  'a reader at 300 words a minute who decides at once is never caught, and earns the full 60',
+  packReading.every((c) => !tooFastToHaveRead((c.words / 300) * 60 * 1000, c) && speedPoints((c.words / 300) * 60 * 1000, c) === 60)
 );
 
 console.log('\nDecisiveness (speed + stability, averaged)');
