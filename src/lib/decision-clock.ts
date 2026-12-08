@@ -34,6 +34,18 @@ export const TOO_FAST_WPM = 600;
 /** The most speed points one answer can earn. Decisiveness adds up to 40 more for stability. */
 export const MAX_SPEED_POINTS = 60;
 
+/**
+ * The first session scoringVersion whose Decisiveness comes from this clock.
+ * Sittings scored earlier keep the Decisiveness the old fixed limit gave them,
+ * which can't be compared with scores from this clock.
+ */
+export const READING_CLOCK_SCORING_VERSION = 3;
+
+/** True when a sitting's Decisiveness came from the old fixed clock. */
+export function decisivenessOnOldClock(scoringVersion: number | null | undefined): boolean {
+  return (scoringVersion ?? 1) < READING_CLOCK_SCORING_VERSION;
+}
+
 /** What the candidate is shown for a scenario: the story, the question and each option's text. */
 export interface ClockScenarioText {
   narrativeText: string | null;

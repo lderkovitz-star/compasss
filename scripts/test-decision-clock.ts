@@ -6,6 +6,7 @@
  * - the trait average
  * - the Excel's Decision Pace label
  * - the AI's timing line
+ * - which sittings' Decisiveness came from the old clock
  *
  *   npx ts-node --compiler-options '{"module":"commonjs"}' scripts/test-decision-clock.ts
  */
@@ -23,6 +24,8 @@ import {
   decisionPaceLabel,
   describeTiming,
   PACE_LABELS,
+  READING_CLOCK_SCORING_VERSION,
+  decisivenessOnOldClock,
 } from '../src/lib/decision-clock';
 import { computeDeterministicTraits } from '../src/lib/scoring';
 
@@ -209,6 +212,18 @@ const realistic = describeTiming(84000, decisionClock(scenario(296)));
 check('a typical 296-word scenario', realistic === 'Took 84.0s of 179s allowed (about 89s to read + 90s to decide)', realistic);
 const skim = describeTiming(15000, c300);
 check('an answer faster than the text can be read says so', skim === 'Took 15.0s of 180s allowed (about 90s to read + 90s to decide), faster than the text can be read', skim);
+
+console.log('\nWhich sittings\' Decisiveness came from the old clock');
+check(
+  'scoring versions 1 and 2, and none recorded, are the old clock',
+  decisivenessOnOldClock(1) && decisivenessOnOldClock(2) && decisivenessOnOldClock(null) && decisivenessOnOldClock(undefined)
+);
+check('version 3 and later are the reading-time clock', !decisivenessOnOldClock(3) && !decisivenessOnOldClock(4));
+const scoringSource = fs.readFileSync(path.join(__dirname, '../src/lib/scoring.ts'), 'utf8');
+check(
+  `finished sittings are stamped with the clock's version (${READING_CLOCK_SCORING_VERSION})`,
+  scoringSource.includes(`scoringVersion: ${READING_CLOCK_SCORING_VERSION},`)
+);
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
 if (failures) process.exitCode = 1;

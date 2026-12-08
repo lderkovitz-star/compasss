@@ -68,6 +68,9 @@ export default async function CoordinatorPage() {
       candidate: s.user,
       package: s.package,
       completedAt: s.completedAt?.toISOString() ?? '',
+      // Which scoring produced traitScores: below 3, Decisiveness came from the
+      // old fixed clock and is marked as such.
+      scoringVersion: s.scoringVersion,
       traitScores,
       humanOverrides,
       aiEvaluation,
