@@ -5,7 +5,8 @@
  * - no speed points for an answer faster than the text can be read, rising
  *   evenly from there to the full points at 400 words a minute
  * - the trait average
- * - the Excel's Decision Pace label
+ * - the Excel's Decision Pace label, which says "Skimmed" where the reading
+ *   pace costs speed points
  * - the AI's timing line
  * - which sittings' Decisiveness came from the old clock
  *
@@ -18,6 +19,7 @@ import {
   TOO_FAST_WPM,
   FULL_SPEED_WPM,
   tooFastToHaveRead,
+  skimmed,
   countWords,
   servedWords,
   decisionClock,
@@ -205,7 +207,41 @@ console.log('\nExcel "Decision Pace" (counted beyond the reading time)');
 const pace = (ms: number, c: typeof c300 | null = c300) => decisionPaceLabel(ms, c);
 check('no recorded time, or no scenario: —', pace(0) === '—' && pace(95000, null) === '—');
 check('faster than the text can be read: "Too fast to have read"', pace(29999) === 'Too fast to have read' && pace(1) === PACE_LABELS.tooFast);
-check('from 30 s on (300 words): Fast / Decisive again', pace(30000) === PACE_LABELS.fast);
+check('300 words, from 30 s (the line) to under 45 s (400 a minute): "Skimmed"', pace(30000) === 'Skimmed' && pace(37500) === PACE_LABELS.skimmed && pace(44999) === PACE_LABELS.skimmed);
+check('from 45 s on: Fast / Decisive again', pace(45000) === PACE_LABELS.fast);
+check(
+  'skimmed: only between the line and 400 a minute, never for no recorded time',
+  skimmed(30000, c300) && skimmed(44999, c300) && !skimmed(29999, c300) && !skimmed(45000, c300) && !skimmed(0, c300) && !skimmed(-5, c300)
+);
+check(
+  '432 words (the review\'s example): 43.4 s, under 1 of 60 points, is "Skimmed", not Fast / Decisive',
+  pace(43400, long) === PACE_LABELS.skimmed && pts(43400, long) < 1,
+  `${pace(43400, long)}, ${pts(43400, long).toFixed(2)} points`
+);
+check('432 words: still "Skimmed" at 64.7 s, Fast / Decisive at 64.9 s (64.8 s is 400 a minute)', pace(64700, long) === PACE_LABELS.skimmed && pace(64900, long) === PACE_LABELS.fast);
+// Within the reading time the label must match the points: Fast / Decisive only
+// with the full 60, Skimmed with fewer, Too fast with none. Every 0.1 s, every
+// scenario in the client pack plus the two above.
+let labelled = 0;
+let wrongLabels = 0;
+const labelExamples: string[] = [];
+for (const c of [...packReading, long, c300]) {
+  for (let ms = 100; ms + 50 < c.readingSec * 1000; ms += 100) {
+    const p = speedPoints(ms, c);
+    const l = decisionPaceLabel(ms, c);
+    const ok =
+      l === PACE_LABELS.fast ? p === 60 : l === PACE_LABELS.skimmed ? p < 60 : l === PACE_LABELS.tooFast ? p === 0 : false;
+    labelled++;
+    if (ok) continue;
+    wrongLabels++;
+    if (labelExamples.length < 3) labelExamples.push(`${c.words} words, ${ms} ms: "${l}" with ${p.toFixed(2)} points`);
+  }
+}
+check(
+  'within the reading time, Fast / Decisive always means the full 60 and fewer points never get it',
+  wrongLabels === 0 && labelled > 10000,
+  wrongLabels ? `${wrongLabels} of ${labelled}: ${labelExamples.join('; ')}` : `${labelled} answers checked`
+);
 check('within the reading time: Fast / Decisive', pace(60000) === PACE_LABELS.fast);
 check('19.4 s beyond the reading time: Fast / Decisive', pace(109400) === PACE_LABELS.fast);
 check('19.5 s rounds to 20: Standard Pace', pace(109500) === PACE_LABELS.standard);
@@ -213,7 +249,8 @@ check('60.4 s rounds to 60: Standard Pace', pace(150400) === PACE_LABELS.standar
 check('60.5 s rounds to 61: Deliberate', pace(150500) === PACE_LABELS.deliberate);
 check(
   'the labels keep their names',
-  PACE_LABELS.fast === 'Fast / Decisive (<20s)' && PACE_LABELS.standard === 'Standard Pace (20-60s)' && PACE_LABELS.deliberate === 'Deliberate (>60s)'
+  PACE_LABELS.fast === 'Fast / Decisive (<20s)' && PACE_LABELS.standard === 'Standard Pace (20-60s)' && PACE_LABELS.deliberate === 'Deliberate (>60s)' &&
+    PACE_LABELS.tooFast === 'Too fast to have read'
 );
 check(
   'a 108 s answer on a 432-word scenario is Fast (it was Deliberate on raw time)',

@@ -127,22 +127,39 @@ export function decidingSec(timeSpentMs: number, clock: DecisionClock): number {
   return Math.max(0, timeSpentMs / 1000 - clock.readingSec);
 }
 
+/**
+ * Whether an answer came between the too-fast line and the FULL_SPEED_WPM
+ * pace: the text could have been read, but faster than a careful read, so the
+ * answer earns only part of the speed points.
+ */
+export function skimmed(timeSpentMs: number, clock: DecisionClock): boolean {
+  return (
+    timeSpentMs > 0 &&
+    !tooFastToHaveRead(timeSpentMs, clock) &&
+    timeSpentMs / 1000 < (clock.words / FULL_SPEED_WPM) * 60
+  );
+}
+
 export const PACE_LABELS = {
   fast: 'Fast / Decisive (<20s)',
   standard: 'Standard Pace (20-60s)',
   deliberate: 'Deliberate (>60s)',
   tooFast: 'Too fast to have read',
+  skimmed: 'Skimmed',
 } as const;
 
 /**
  * The Excel's "Decision Pace" for one answer. It uses the same 20 s and 60 s
  * bands as before, now counted beyond the scenario's reading time. "—" when no
- * time was recorded, and "Too fast to have read" for an answer that came faster
- * than the text can be read.
+ * time was recorded, "Too fast to have read" for an answer that came faster
+ * than the text can be read (no speed points), and "Skimmed" from there to the
+ * FULL_SPEED_WPM pace (part of the speed points). So within the reading time,
+ * "Fast / Decisive" means the full speed points.
  */
 export function decisionPaceLabel(timeSpentMs: number, clock: DecisionClock | null): string {
   if (!(timeSpentMs > 0) || !clock) return '—';
   if (tooFastToHaveRead(timeSpentMs, clock)) return PACE_LABELS.tooFast;
+  if (skimmed(timeSpentMs, clock)) return PACE_LABELS.skimmed;
   const seconds = Math.round(decidingSec(timeSpentMs, clock));
   return seconds < 20 ? PACE_LABELS.fast : seconds <= 60 ? PACE_LABELS.standard : PACE_LABELS.deliberate;
 }
