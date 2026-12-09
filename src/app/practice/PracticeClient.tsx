@@ -60,7 +60,7 @@ export default function PracticeClient({
     if (file && !withoutCv) {
       setStage('Uploading your resume…');
       try {
-        const uploaded = await uploadResume(file);
+        const uploaded = await uploadResume(file, { practice: true });
         resumeDocumentId = uploaded.documentId;
       } catch (err) {
         setUploadProblem(err instanceof Error ? err.message : 'Your CV could not be uploaded.');

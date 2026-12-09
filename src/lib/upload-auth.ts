@@ -19,7 +19,7 @@ import { getStorage } from '@/lib/storage';
  */
 
 export type UploadCaller = {
-  kind: 'invite' | 'portal' | 'admin' | 'intake';
+  kind: 'invite' | 'portal' | 'admin' | 'intake' | 'practice';
   /** The folder this caller may write to. */
   prefix: string;
   /** The tenant the file belongs to, or null for admin and open intake. */
@@ -27,6 +27,17 @@ export type UploadCaller = {
   /** The invitation this upload belongs to, when there is one. */
   inviteId: string | null;
 };
+
+/**
+ * What the page says it is doing, where no credential can tell us.
+ *
+ * A practice run has no token and no session - the sitting does not exist yet
+ * when the CV is uploaded - so the page is the only thing that knows. This is
+ * the browser's word for it and is treated as such: it is read only after the
+ * caller has turned out to be anonymous, and it chooses between two folders
+ * that are both outside every tenant. A credential always wins over it.
+ */
+export type UploadIntent = 'practice' | null;
 
 /**
  * Resolves the caller from their own credentials.
@@ -38,7 +49,10 @@ export type UploadCaller = {
  * through to open intake, which would otherwise upgrade a dead link into an
  * anonymous upload.
  */
-export async function identifyUploader(inviteToken: string | null): Promise<UploadCaller | null> {
+export async function identifyUploader(
+  inviteToken: string | null,
+  intent: UploadIntent = null
+): Promise<UploadCaller | null> {
   const storage = await getStorage();
 
   if (inviteToken) {
@@ -90,12 +104,20 @@ export async function identifyUploader(inviteToken: string | null): Promise<Uplo
     };
   }
 
-  // Open intake and the practice run: anyone may upload, kept out of every
-  // tenant's folder. Their files carry no clientAccountId, which is what keeps
-  // them out of tenant-scoped reads.
+  // Nobody we can name: open intake, or a practice run. Anyone may upload, and
+  // the file is kept out of every tenant's folder. These files carry no
+  // clientAccountId, which is what keeps them out of tenant-scoped reads.
+  //
+  // Which of the two folders is the one thing the browser gets a say in, and
+  // it only reaches here once no credential has matched. Both folders are
+  // anonymous and neither belongs to a tenant, so the most a caller can do by
+  // claiming the wrong one is file their own upload in the wrong place; a
+  // practice run is purged after 30 days and open intake is not, so keeping
+  // them apart is worth asking the page.
+  const practice = intent === 'practice';
   return {
-    kind: 'intake',
-    prefix: storage.prefixFor({ kind: 'intake' }),
+    kind: practice ? 'practice' : 'intake',
+    prefix: storage.prefixFor({ kind: practice ? 'practice' : 'intake' }),
     clientAccountId: null,
     inviteId: null,
   };

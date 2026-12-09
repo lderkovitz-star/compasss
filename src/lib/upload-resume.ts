@@ -19,6 +19,17 @@ import { RESUME_MAX_BYTES, RESUME_MAX_MB, resumeTooLargeMessage } from '@/lib/re
  * field an attacker would set.
  */
 
+/**
+ * `inviteToken` names the candidate; `practice` says this is a practice run,
+ * which has no credential at all because the sitting does not exist yet. The
+ * server only reads `practice` once nothing has identified the caller, and it
+ * chooses between two folders that belong to no tenant.
+ */
+export type ResumeUploadOptions = {
+  inviteToken?: string | null;
+  practice?: boolean;
+};
+
 export type ResumeUpload = {
   blobUrl: string;
   documentId: string;
@@ -70,7 +81,7 @@ export function resumeFileProblem(file: File): string | null {
 
 export async function uploadResume(
   file: File,
-  options: { inviteToken?: string | null } = {}
+  options: ResumeUploadOptions = {}
 ): Promise<ResumeUpload> {
   const problem = resumeFileProblem(file);
   if (problem) throw new Error(problem);
@@ -100,12 +111,13 @@ export async function uploadResume(
 
 async function send(
   file: File,
-  options: { inviteToken?: string | null },
+  options: ResumeUploadOptions,
   signal: AbortSignal
 ): Promise<ResumeUpload> {
   const form = new FormData();
   form.append('file', file);
   if (options.inviteToken) form.append('inviteToken', options.inviteToken);
+  if (options.practice) form.append('intent', 'practice');
 
   const res = await fetch('/api/uploads/resume', { method: 'POST', body: form, signal });
 

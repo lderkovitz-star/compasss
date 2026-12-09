@@ -35,6 +35,17 @@ const PDF_HEAD = bytes(0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37); // "%PDF
 const ZIP_HEAD = bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00); // a docx
 const HTML_HEAD = bytes(0x3c, 0x21, 0x44, 0x4f, 0x43, 0x54, 0x59, 0x50); // "<!DOCTYP"
 
+/**
+ * The folder rule, as the upload route applies it: a credential decides, and
+ * only when there is none does the page's claim choose between the two
+ * folders that belong to no tenant. identifyUploader itself needs a database,
+ * so the rule is restated here and has to stay in step with it.
+ */
+function folderFor(clientAccountId: string | null, intent: 'practice' | null): string {
+  if (clientAccountId) return prefixForScope({ kind: 'tenant', clientAccountId });
+  return prefixForScope({ kind: intent === 'practice' ? 'practice' : 'intake' });
+}
+
 console.log('The size limit');
 check(
   'the limit sits below the platform ceiling that rejects a body before the route runs',
@@ -97,11 +108,32 @@ check(
 );
 check('open intake is kept out of every tenant folder', prefixForScope({ kind: 'intake' }) === 'intake/resumes');
 check('admin is kept out of every tenant folder', prefixForScope({ kind: 'admin' }) === 'admin/resumes');
+check('a practice run has its own folder', prefixForScope({ kind: 'practice' }) === 'practice/resumes');
+check(
+  'a practice run is not filed with open intake',
+  prefixForScope({ kind: 'practice' }) !== prefixForScope({ kind: 'intake' })
+);
 check(
   'no folder can be reached from another by walking up',
-  [tenantA, tenantB, prefixForScope({ kind: 'intake' }), prefixForScope({ kind: 'admin' })].every(
-    (p) => !p.includes('..')
-  )
+  [
+    tenantA,
+    tenantB,
+    prefixForScope({ kind: 'intake' }),
+    prefixForScope({ kind: 'practice' }),
+    prefixForScope({ kind: 'admin' }),
+  ].every((p) => !p.includes('..'))
+);
+
+console.log('\nWhat the page is allowed to ask for');
+check('a practice run asks for the practice folder', folderFor(null, 'practice') === 'practice/resumes');
+check('open intake asks for nothing and gets intake', folderFor(null, null) === 'intake/resumes');
+check(
+  'a made-up intent is ignored rather than honoured',
+  folderFor(null, 'tenants/aaa/resumes' as 'practice') === 'intake/resumes'
+);
+check(
+  'an invited candidate goes to their tenant whatever the page claims',
+  folderFor('aaa', 'practice') === 'tenants/aaa/resumes'
 );
 
 console.log('\nHow long an upload is given');

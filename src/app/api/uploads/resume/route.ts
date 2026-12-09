@@ -62,9 +62,13 @@ export async function POST(req: NextRequest) {
     const rawToken = form.get('inviteToken');
     const inviteToken = typeof rawToken === 'string' && rawToken.length > 0 ? rawToken : null;
 
+    // Only consulted if no credential matches, and only ever chooses between
+    // the two folders that belong to no tenant. Anything else is ignored.
+    const intent = form.get('intent') === 'practice' ? 'practice' : null;
+
     // Who they are decides the folder. Done before anything is stored, so an
     // unauthorised upload never reaches the store at all.
-    const caller = await identifyUploader(inviteToken);
+    const caller = await identifyUploader(inviteToken, intent);
     if (!caller) {
       return NextResponse.json(
         { error: 'This upload link is no longer valid. Ask for a new invitation.' },
