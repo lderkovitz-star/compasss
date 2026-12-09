@@ -3,6 +3,7 @@
  * substitution, fencing of candidate-supplied text, and reply parsing.
  */
 import { fill, buildEvaluationPrompt, parseEvaluation, type EvaluationInput } from '../src/lib/ai/prompt';
+import { decisionClock } from '../src/lib/decision-clock';
 import { encryptSecret, decryptSecret, last4 } from '../src/lib/crypto/secrets';
 
 function check(label: string, pass: boolean, detail = '') {
@@ -36,7 +37,12 @@ const input: EvaluationInput = {
       chosen: { code: 'B', title: 'Shared Shelter', text: 'You put the credit toward a tent.' },
       alternatives: ['A (The Hiking Upgrade): You grab boots.'],
       timeSpentMs: 18400,
-      timeLimitSec: 90,
+      clock: decisionClock({
+        narrativeText: 'One final $500 store credit to spend.',
+        decisionPoint: 'What are you pushing the group to buy?',
+        options: [{ optionText: 'You grab boots.' }, { optionText: 'You put the credit toward a tent.' }],
+        timeLimitSec: 90,
+      }),
       revisits: 2,
     },
   ],
@@ -52,6 +58,12 @@ check(
   `${prompt.split('</candidate_notes>').length - 1} closing tag(s)`
 );
 check('the default prompt has no resume section', !/resume/i.test(prompt));
+// 25 words at 200 a minute = 7.5 s to read, + 90 s to decide.
+check(
+  'the decision log gives the time against the scenario\'s reading time + decision window',
+  prompt.includes('Took 18.4s of 98s allowed (about 8s to read + 90s to decide), revisited options 2 time(s).'),
+  (prompt.match(/Took [^\n]*/) || ['no "Took" line'])[0]
+);
 const oldTemplate = buildEvaluationPrompt(input, 'Candidate: {{candidate_name}}\nThe candidate attached this resume.\n{{resume}}');
 check(
   'a saved template that still says {{resume}} gets a plain statement, not a CV',

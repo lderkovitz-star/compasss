@@ -6,6 +6,8 @@ import ExportButtons from "@/components/ReportExportButtons";
 import ScoringVersionNotice from "@/components/ScoringVersionNotice";
 import ConsentRecord from "@/components/ConsentRecord";
 import { getBrandName } from "@/lib/settings";
+import { summarizeTabActivity } from "@/lib/tab-activity";
+import { decisionClock } from "@/lib/decision-clock";
 
 const ReportCharts = dynamic(() => import("@/components/ReportCharts"), { 
   ssr: false,
@@ -29,6 +31,9 @@ interface DBResponse {
   scenario: {
     sequenceOrder: number;
     narrativeText: string;
+    decisionPoint: string | null;
+    timeLimitSec: number;
+    options: { optionText: string }[];
   } | null;
   option: {
     optionCode: string;
@@ -76,7 +81,9 @@ async function getReport(sessionId: string) {
         orderBy: { finalScore: "desc" },
       },
       responses: {
-        include: { scenario: true, option: true },
+        // The scenario's option texts too: the Excel's Decision Pace counts
+        // from the time needed to read everything the candidate was shown.
+        include: { scenario: { include: { options: { select: { optionText: true } } } }, option: true },
         orderBy: { submittedAt: "asc" },
       },
     },
@@ -99,18 +106,8 @@ export default async function ReportPage({ params }: { params: { sessionId: stri
     ? Math.round(dimensionScores.reduce((acc: number, item: { score: number }) => acc + item.score, 0) / dimensionScores.length)
     : 0;
 
-  // Tab activity across the sitting. Answers from before server-side timing
-  // have no record, and the summary says so rather than implying a clean run.
-  const tracked = ((session.responses || []) as unknown as DBResponse[]).filter((r) => r.serverElapsedMs !== null);
-  const tabSwitchTotal = tracked.reduce((n, r) => n + (r.tabSwitches ?? 0), 0);
-  const awaySeconds = Math.round(tracked.reduce((n, r) => n + (r.hiddenMs ?? 0), 0) / 1000);
-  const scenariosLeft = tracked.filter((r) => (r.tabSwitches ?? 0) > 0).length;
-  const focusSummary =
-    tracked.length === 0
-      ? "Tab activity was not recorded for this sitting (taken before tracking began)."
-      : tabSwitchTotal === 0
-        ? "Stayed on the assessment tab throughout."
-        : `Left the assessment tab ${tabSwitchTotal} time${tabSwitchTotal === 1 ? "" : "s"} (${awaySeconds}s away) during ${scenariosLeft} of ${tracked.length} scenarios.`;
+  // Tab activity across the sitting, in the same words the employer report uses.
+  const tab = summarizeTabActivity((session.responses || []) as unknown as DBResponse[]);
 
   return (
     <>
@@ -140,11 +137,16 @@ export default async function ReportPage({ params }: { params: { sessionId: stri
               completedAt={session.completedAt ? session.completedAt.toISOString() : null}
               candidateNotes={session.user?.hobbiesSkills ?? null}
               dimensionScores={dimensionScores}
+              tabActivity={{ summary: tab.summary, leftTab: tab.switches > 0 }}
               responses={((session.responses || []) as unknown as DBResponse[]).map(r => ({
                 id: r.id,
                 scenario: r.scenario ? { sequenceOrder: r.scenario.sequenceOrder, narrativeText: r.scenario.narrativeText } : null,
+                clock: r.scenario ? decisionClock(r.scenario) : null,
                 option: r.option ? { optionCode: r.option.optionCode, optionText: r.option.optionText } : null,
-                timeSpentMs: r.timeSpentMs
+                timeSpentMs: r.timeSpentMs,
+                serverElapsedMs: r.serverElapsedMs,
+                tabSwitches: r.tabSwitches,
+                hiddenMs: r.hiddenMs,
               }))}
             />
           </div>
@@ -267,7 +269,7 @@ export default async function ReportPage({ params }: { params: { sessionId: stri
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Response Log</h2>
                 <p className="text-xs text-slate-400 mt-0.5">{session.responses.length} answers recorded</p>
-                <p className={`text-xs mt-1 font-medium ${tabSwitchTotal > 0 ? "text-amber-600" : "text-slate-500"}`}>{focusSummary}</p>
+                <p className={`text-xs mt-1 font-medium ${tab.switches > 0 ? "text-amber-600" : "text-slate-500"}`}>{tab.summary}</p>
               </div>
             </div>
 

@@ -4,6 +4,10 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import PackUploader from './PackUploader';
+import { READING_WPM } from '@/lib/decision-clock';
+
+// Shown wherever a scenario's time setting is edited or listed.
+const DECISION_TIME_HINT = `Added to the time needed to read the scenario at ${READING_WPM} words a minute.`;
 
 interface Package { id: string; name: string; code: string; isActive: boolean; scenarioCount: number; }
 interface Scenario {
@@ -501,7 +505,7 @@ export default function ScenariosClient({ packages, scenarios }: { packages: Pac
                 <th className="th" style={{ width: '5%' }}>#</th>
                 <th className="th" style={{ width: '50%' }}>Narrative Text</th>
                 <th className="th text-center" style={{ width: '15%' }}>Package</th>
-                <th className="th text-center" style={{ width: '10%' }}>Timer</th>
+                <th className="th text-center" style={{ width: '10%' }} title={DECISION_TIME_HINT}>Decision time</th>
                 <th className="th text-center" style={{ width: '10%' }}>Options</th>
                 <th className="th text-center" style={{ width: '10%' }}>Actions</th>
               </tr>
@@ -574,12 +578,12 @@ export default function ScenariosClient({ packages, scenarios }: { packages: Pac
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                    <span title={DECISION_TIME_HINT} className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
                       <svg className="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="10" strokeWidth="2"/>
                         <polyline points="12 6 12 12 16 14" strokeWidth="2"/>
                       </svg>
-                      {s.timeLimitSec}s
+                      {s.timeLimitSec}s to decide
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">
                       {s.optionCount} options
@@ -657,13 +661,14 @@ export default function ScenariosClient({ packages, scenarios }: { packages: Pac
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="form-label">Time Limit (sec)</label>
+                  <label className="form-label">Decision time (s)</label>
                   <input
                     type="number"
                     value={createTimeLimit}
                     onChange={e => setCreateTimeLimit(Number(e.target.value))}
                     className="form-input"
                   />
+                  <p className="text-xs text-slate-500 mt-1">{DECISION_TIME_HINT}</p>
                 </div>
                 <div>
                   <label className="form-label">Sequence Order</label>

@@ -7,6 +7,8 @@ import ScoringVersionNotice from '@/components/ScoringVersionNotice';
 import ReportExportButtons from '@/components/ReportExportButtons';
 import ConsentRecord from '@/components/ConsentRecord';
 import { getBrandName } from '@/lib/settings';
+import { summarizeTabActivity } from '@/lib/tab-activity';
+import { decisionClock } from '@/lib/decision-clock';
 // Renamed: this page also exports the route config `dynamic`.
 import nextDynamic from 'next/dynamic';
 
@@ -68,7 +70,22 @@ export default async function PortalReportPage({
         select: {
           id: true,
           timeSpentMs: true,
-          scenario: { select: { sequenceOrder: true, narrativeText: true } },
+          // Tab activity: how often and how long the tab was hidden per answer.
+          // serverElapsedMs is null for answers from before tracking began.
+          serverElapsedMs: true,
+          tabSwitches: true,
+          hiddenMs: true,
+          // What the candidate was shown and the decision window: the Excel's
+          // Decision Pace counts from the scenario's reading time.
+          scenario: {
+            select: {
+              sequenceOrder: true,
+              narrativeText: true,
+              decisionPoint: true,
+              timeLimitSec: true,
+              options: { select: { optionText: true } },
+            },
+          },
           option: { select: { optionCode: true, optionText: true } },
         },
       },
@@ -76,6 +93,9 @@ export default async function PortalReportPage({
   });
 
   if (!report) notFound();
+
+  // The same summary the admin report shows, in the same words.
+  const tab = summarizeTabActivity(report.responses);
 
   const scored = report.finalScores.filter((s) => s.exercised);
   // A dimension only one scenario could move is a single choice, not a
@@ -166,11 +186,18 @@ export default async function PortalReportPage({
                 score: Math.round(s.finalScore),
                 percentile: Math.round(s.percentileRank ?? 0),
               }))}
+              tabActivity={{ summary: tab.summary, leftTab: tab.switches > 0 }}
               responses={report.responses.map((r) => ({
                 id: r.id,
-                scenario: r.scenario,
+                scenario: r.scenario
+                  ? { sequenceOrder: r.scenario.sequenceOrder, narrativeText: r.scenario.narrativeText }
+                  : null,
+                clock: r.scenario ? decisionClock(r.scenario) : null,
                 option: r.option,
                 timeSpentMs: r.timeSpentMs,
+                serverElapsedMs: r.serverElapsedMs,
+                tabSwitches: r.tabSwitches,
+                hiddenMs: r.hiddenMs,
               }))}
             />
           </div>
@@ -194,6 +221,12 @@ export default async function PortalReportPage({
             <div className="text-slate-500 text-xs">Completed</div>
             <div className="text-slate-900 font-medium">
               {report.completedAt?.toLocaleDateString() ?? '—'}
+            </div>
+          </div>
+          <div className="col-span-2 sm:col-span-4">
+            <div className="text-slate-500 text-xs">Tab activity</div>
+            <div className={`font-medium ${tab.switches > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
+              {tab.summary}
             </div>
           </div>
         </div>

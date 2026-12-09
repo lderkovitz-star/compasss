@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PlusIcon, TrashIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { READING_WPM } from '@/lib/decision-clock';
 
 interface Dimension {
   id: string;
@@ -111,11 +112,14 @@ export default function ScenarioEditor({ initialScenario, dimensions }: { initia
               <input type="number" min={1} value={scenario.sequenceOrder} onChange={e => updateScenario('sequenceOrder', Number(e.target.value))} className="w-16 px-2 py-1 text-sm border rounded-md text-slate-900 bg-white" />
             </div>
             <div className="flex items-center">
-              <label className="text-xs font-semibold text-slate-500 mr-2">Time (s)</label>
-              <input type="number" min={10} value={scenario.timeLimitSec} onChange={e => updateScenario('timeLimitSec', Number(e.target.value))} className="w-20 px-2 py-1 text-sm border rounded-md text-slate-900 bg-white" />
+              <label htmlFor="decision-time" className="text-xs font-semibold text-slate-500 mr-2">Decision time (s)</label>
+              <input id="decision-time" aria-describedby="decision-time-hint" type="number" min={10} value={scenario.timeLimitSec} onChange={e => updateScenario('timeLimitSec', Number(e.target.value))} className="w-20 px-2 py-1 text-sm border rounded-md text-slate-900 bg-white" />
             </div>
           </div>
         </div>
+        <p id="decision-time-hint" className="text-xs text-slate-500 -mt-2">
+          Decision time is added to the time needed to read the scenario at {READING_WPM} words a minute.
+        </p>
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Narrative Prompt</label>

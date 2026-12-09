@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
+import ScoringVersionNotice, { OldClockBadge, OLD_CLOCK_NOTE } from '@/components/ScoringVersionNotice';
+import { decisivenessOnOldClock } from '@/lib/decision-clock';
 
 type CandidateTier = 'TOP_TIER' | 'MID_TIER' | 'LOWER_TIER';
 
@@ -24,6 +26,7 @@ interface SessionData {
   candidate: { id: string; name: string; email: string; targetRole: string | null };
   package: { name: string; code: string };
   completedAt: string;
+  scoringVersion: number | null;
   traitScores: TraitScores | null;
   humanOverrides: Record<string, HumanOverride>;
   aiEvaluation: { tier: CandidateTier; rationale: string; evaluatedAt: string } | null;
@@ -234,6 +237,18 @@ export default function CoordinatorClient({ sessions }: { sessions: SessionData[
 
   const getAI = (s: SessionData) => aiResults[s.sessionId] !== undefined ? aiResults[s.sessionId] : s.aiEvaluation;
 
+  // Decisiveness from the old fixed clock can't be compared with newer scores,
+  // so it is marked wherever this page lists it. A coordinator who changes
+  // Decisiveness replaces the clock's figure, so that score is not marked. The
+  // override dialog saves all three traits at once, so an override that kept
+  // the clock's figure is still the old clock's score.
+  const onOldClock = (s: SessionData) => {
+    if (!decisivenessOnOldClock(s.scoringVersion)) return false;
+    const ov = (sessionOverrides[s.sessionId] ?? s.humanOverrides)['decisiveness'];
+    return ov === undefined || ov.value === (s.traitScores?.decisiveness ?? null);
+  };
+  const oldClockCount = sessions.filter(onOldClock).length;
+
   async function handleRunAI(sessionId: string) {
     setRunningAI(sessionId);
     try {
@@ -411,6 +426,13 @@ export default function CoordinatorClient({ sessions }: { sessions: SessionData[
         </button>
       </div>
 
+      {oldClockCount > 0 && (
+        <p className="flex-shrink-0 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <OldClockBadge />
+          <span>{OLD_CLOCK_NOTE}</span>
+        </p>
+      )}
+
       {/* Candidate Table */}
       <div className="hidden lg:flex flex-col flex-1 min-h-0 border border-slate-200 rounded-lg bg-white overflow-hidden shadow-sm">
         <div className="flex-1 min-h-0 w-full overflow-auto">
@@ -475,6 +497,9 @@ export default function CoordinatorClient({ sessions }: { sessions: SessionData[
                                 <div className={`h-full rounded-full ${hasOverrides ? 'bg-amber-400' : 'bg-blue-500'}`}
                                   style={{ width: `${traits[trait] ?? 0}%` }} />
                               </div>
+                              {trait === 'decisiveness' && onOldClock(s) && (
+                                <ScoringVersionNotice version={s.scoringVersion} decisiveness />
+                              )}
                             </div>
                           )}
                         </td>
@@ -585,6 +610,12 @@ export default function CoordinatorClient({ sessions }: { sessions: SessionData[
                         <span className={traits.resourcePreservation === null ? 'text-slate-400 font-normal italic' : hasOverrides ? 'text-amber-600' : 'text-slate-700'}>{traits.resourcePreservation ?? '—'}</span>
                       </div>
                     </div>
+                    {onOldClock(s) && (
+                      <div className="col-span-2 flex items-center gap-2 text-[11px] text-slate-500">
+                        <OldClockBadge />
+                        <span>Decisiveness from the old clock</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-1">
