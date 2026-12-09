@@ -94,7 +94,7 @@ export default function IntakeClient({
     if (file && !withoutCv) {
       setStage('Uploading your resume…');
       try {
-        const uploaded = await uploadResume(file, { prefix: 'intake/resumes' });
+        const uploaded = await uploadResume(file);
         resumeDocumentId = uploaded.documentId;
       } catch (err) {
         setUploadProblem(err instanceof Error ? err.message : 'Your CV could not be uploaded.');

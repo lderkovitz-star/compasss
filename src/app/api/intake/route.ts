@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     let hobbiesSkills: string | null = null;
 
     // The resume is uploaded straight to storage by the browser and registered
-    // through /api/uploads/confirm, so only its id arrives here. Nothing large
+    // through /api/uploads/resume, so only its id arrives here. Nothing large
     // passes through this handler, which is what the 4.5 MB body limit used to
     // break - and it broke with a bare "Failed to fetch".
     const body = await req.json().catch(() => null);

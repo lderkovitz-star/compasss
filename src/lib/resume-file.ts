@@ -33,6 +33,33 @@ export function isSupportedResume(contentType: string): boolean {
 }
 
 /**
+ * Whether the bytes themselves look like the type they claim to be.
+ *
+ * The content type arrives on a multipart part the browser filled in, so it
+ * is a claim rather than a fact. Now that the file reaches our own server, the
+ * claim can be checked instead of taken: a PDF opens with "%PDF-", and a DOCX
+ * is a zip, so it opens with a zip's local-file header.
+ *
+ * This is a sanity check on the declared type, not a virus scan. What makes a
+ * stored file safe to hand back is resumeServedAs pinning the type it is
+ * served with, and nothing ever reading the document.
+ */
+export function bytesMatchResumeType(head: Uint8Array, contentType: string): boolean {
+  const type = baseType(contentType);
+  if (type === PDF) {
+    // "%PDF-"
+    return (
+      head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46 && head[4] === 0x2d
+    );
+  }
+  if (type === DOCX) {
+    // "PK\x03\x04": a zip archive's first local-file header.
+    return head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+  }
+  return false;
+}
+
+/**
  * The type and disposition a stored resume is served with. They are chosen
  * from the two known types, never copied from the stored row: a PDF opens in
  * the browser's PDF viewer, a DOCX downloads, and anything else downloads as
