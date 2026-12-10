@@ -31,11 +31,13 @@ export type UploadCaller = {
 /**
  * What the page says it is doing, where no credential can tell us.
  *
- * A practice run has no token and no session - the sitting does not exist yet
- * when the CV is uploaded - so the page is the only thing that knows. This is
- * the browser's word for it and is treated as such: it is read only after the
- * caller has turned out to be anonymous, and it chooses between two folders
- * that are both outside every tenant. A credential always wins over it.
+ * A practice run has no token and no session of its own - the sitting does not
+ * exist yet when the CV is uploaded - so the page is the only thing that
+ * knows. This is the browser's word for it, and all it can ever do is send a
+ * file to the one folder that belongs to no tenant and is purged on a
+ * deadline. It cannot reach a tenant's folder, name an account, or attach a
+ * file to anyone's sitting, so it is safe to honour over a portal or admin
+ * session. An invite token still wins over it.
  */
 export type UploadIntent = 'practice' | null;
 
@@ -84,6 +86,22 @@ export async function identifyUploader(
     };
   }
 
+  // Ahead of the portal and admin sessions, deliberately. A practice run
+  // taken by someone who happens to be signed in is still a practice run: its
+  // sitting carries no account, so a CV filed under their tenant could not be
+  // attached to it and nothing would ever purge it. This claim can only move a
+  // file out of a tenant's folder and never into one, so honouring it costs no
+  // isolation. The invite token still wins, because an invited candidate's CV
+  // belongs to their tenant's sitting and must not be purged with practice.
+  if (intent === 'practice') {
+    return {
+      kind: 'practice',
+      prefix: storage.prefixFor({ kind: 'practice' }),
+      clientAccountId: null,
+      inviteId: null,
+    };
+  }
+
   const portal = await getClientSession();
   if (portal) {
     return {
@@ -104,20 +122,13 @@ export async function identifyUploader(
     };
   }
 
-  // Nobody we can name: open intake, or a practice run. Anyone may upload, and
-  // the file is kept out of every tenant's folder. These files carry no
-  // clientAccountId, which is what keeps them out of tenant-scoped reads.
-  //
-  // Which of the two folders is the one thing the browser gets a say in, and
-  // it only reaches here once no credential has matched. Both folders are
-  // anonymous and neither belongs to a tenant, so the most a caller can do by
-  // claiming the wrong one is file their own upload in the wrong place; a
-  // practice run is purged after 30 days and open intake is not, so keeping
-  // them apart is worth asking the page.
-  const practice = intent === 'practice';
+  // Nobody we can name, and no claim to a practice run: open intake. Anyone
+  // may upload, and the file is kept out of every tenant's folder. These files
+  // carry no clientAccountId, which is what keeps them out of tenant-scoped
+  // reads. Unlike practice, open intake is not purged on a deadline.
   return {
-    kind: practice ? 'practice' : 'intake',
-    prefix: storage.prefixFor({ kind: practice ? 'practice' : 'intake' }),
+    kind: 'intake',
+    prefix: storage.prefixFor({ kind: 'intake' }),
     clientAccountId: null,
     inviteId: null,
   };

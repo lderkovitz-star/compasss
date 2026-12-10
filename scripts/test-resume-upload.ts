@@ -36,14 +36,25 @@ const ZIP_HEAD = bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00); // a doc
 const HTML_HEAD = bytes(0x3c, 0x21, 0x44, 0x4f, 0x43, 0x54, 0x59, 0x50); // "<!DOCTYP"
 
 /**
- * The folder rule, as the upload route applies it: a credential decides, and
- * only when there is none does the page's claim choose between the two
- * folders that belong to no tenant. identifyUploader itself needs a database,
- * so the rule is restated here and has to stay in step with it.
+ * The folder rule, in the order identifyUploader applies it: an invite token
+ * first, then the page's claim to be a practice run, then a portal or admin
+ * session, then open intake. identifyUploader itself needs a database, so the
+ * rule is restated here and has to stay in step with it.
  */
-function folderFor(clientAccountId: string | null, intent: 'practice' | null): string {
-  if (clientAccountId) return prefixForScope({ kind: 'tenant', clientAccountId });
-  return prefixForScope({ kind: intent === 'practice' ? 'practice' : 'intake' });
+type Credentials = {
+  /** A valid invite token's account. A dead token never reaches here. */
+  invite?: string;
+  /** A signed-in employer's account. */
+  portal?: string;
+  admin?: boolean;
+};
+
+function folderFor(who: Credentials, intent: 'practice' | null): string {
+  if (who.invite) return prefixForScope({ kind: 'tenant', clientAccountId: who.invite });
+  if (intent === 'practice') return prefixForScope({ kind: 'practice' });
+  if (who.portal) return prefixForScope({ kind: 'tenant', clientAccountId: who.portal });
+  if (who.admin) return prefixForScope({ kind: 'admin' });
+  return prefixForScope({ kind: 'intake' });
 }
 
 console.log('The size limit');
@@ -125,15 +136,39 @@ check(
 );
 
 console.log('\nWhat the page is allowed to ask for');
-check('a practice run asks for the practice folder', folderFor(null, 'practice') === 'practice/resumes');
-check('open intake asks for nothing and gets intake', folderFor(null, null) === 'intake/resumes');
+check('a practice run asks for the practice folder', folderFor({}, 'practice') === 'practice/resumes');
+check('open intake asks for nothing and gets intake', folderFor({}, null) === 'intake/resumes');
 check(
   'a made-up intent is ignored rather than honoured',
-  folderFor(null, 'tenants/aaa/resumes' as 'practice') === 'intake/resumes'
+  folderFor({}, 'tenants/aaa/resumes' as 'practice') === 'intake/resumes'
 );
 check(
   'an invited candidate goes to their tenant whatever the page claims',
-  folderFor('aaa', 'practice') === 'tenants/aaa/resumes'
+  folderFor({ invite: 'aaa' }, 'practice') === 'tenants/aaa/resumes'
+);
+check(
+  'a signed-in employer taking a practice run is not filed under their tenant',
+  folderFor({ portal: 'aaa' }, 'practice') === 'practice/resumes'
+);
+check(
+  'an admin taking a practice run is not filed under admin',
+  folderFor({ admin: true }, 'practice') === 'practice/resumes'
+);
+check(
+  'a signed-in employer not taking practice still gets their tenant',
+  folderFor({ portal: 'aaa' }, null) === 'tenants/aaa/resumes'
+);
+check(
+  'an admin not taking practice still gets the admin folder',
+  folderFor({ admin: true }, null) === 'admin/resumes'
+);
+check(
+  'the claim can only ever move a file out of a tenant folder, never into one',
+  (['aaa', 'bbb'] as const).every(
+    (id) =>
+      !folderFor({ portal: id }, 'practice').startsWith('tenants/') &&
+      !folderFor({ admin: true }, 'practice').startsWith('tenants/')
+  )
 );
 
 console.log('\nHow long an upload is given');
