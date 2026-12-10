@@ -16,7 +16,6 @@ export default function AssessInviteClient({
   scenarioCount,
   platformName,
   resuming,
-  uploadPrefix,
   consentStatement,
   consentVersion,
   consentRequired,
@@ -31,7 +30,6 @@ export default function AssessInviteClient({
   platformName: string;
   resuming: boolean;
   /** Where this candidate's upload is allowed to land; checked server-side. */
-  uploadPrefix: string;
   consentStatement: string;
   consentVersion: string;
   consentRequired: boolean;
@@ -80,7 +78,7 @@ export default function AssessInviteClient({
     if (file && !withoutCv) {
       setStage('Uploading your resume…');
       try {
-        const uploaded = await uploadResume(file, { prefix: uploadPrefix, inviteToken: token });
+        const uploaded = await uploadResume(file, { inviteToken: token });
         resumeDocumentId = uploaded.documentId;
       } catch (err) {
         setUploadProblem(err instanceof Error ? err.message : 'Your CV could not be uploaded.');

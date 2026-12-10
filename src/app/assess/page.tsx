@@ -116,7 +116,6 @@ export default async function AssessPage({
       scenarioCount={scenarioCount}
       platformName={settings.platformName}
       resuming={Boolean(invite.sessionId)}
-      uploadPrefix={`tenants/${invite.clientAccountId}/resumes`}
       consentStatement={consent.statement}
       consentVersion={consent.version}
       consentRequired={consent.required}

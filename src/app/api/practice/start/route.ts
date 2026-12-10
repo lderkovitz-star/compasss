@@ -122,7 +122,9 @@ export async function POST(req: NextRequest) {
     });
 
     if (resumeDocumentId) {
-      // Registered under open intake, so it carries no tenant.
+      // Must carry no tenant and belong to no sitting yet: that is what makes
+      // it this visitor's fresh practice upload rather than someone else's
+      // document being claimed by id.
       const document = await prisma.resumeDocument.findFirst({
         where: { id: resumeDocumentId, clientAccountId: null, sessionId: null },
         select: { id: true },
@@ -132,6 +134,14 @@ export async function POST(req: NextRequest) {
           where: { id: document.id },
           data: { sessionId: session.id },
         });
+      } else {
+        // The run still starts - the CV is optional and failing here would be
+        // worse than going without it. Logged because it should not happen:
+        // an unattachable document is one nothing will ever purge, so a run of
+        // these in the log means the upload route and this check disagree.
+        console.warn(
+          `[practice start] resume ${resumeDocumentId} could not be attached to ${session.id}: not found, already attached, or filed under a tenant`
+        );
       }
     }
 

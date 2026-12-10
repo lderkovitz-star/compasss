@@ -18,7 +18,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   try {
     // The resume is uploaded straight to storage by the browser and
-    // registered through /api/uploads/confirm, so only its id arrives here.
+    // registered through /api/uploads/resume, so only its id arrives here.
     // Nothing large passes through this handler any more.
     const body = await req.json().catch(() => null);
     const token = body && typeof body === 'object' ? body.token : null;
