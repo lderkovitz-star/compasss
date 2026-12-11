@@ -16,6 +16,13 @@ export function readDeleteOutcome(
 ): DeleteOutcome | null {
   if (!params || params.deleted !== '1') return null;
   const files = Math.max(0, Number.parseInt(String(params.files ?? '0'), 10) || 0);
-  const left = ([] as string[]).concat(params.left ?? []).slice(0, 20);
-  return { files, removed: files === 0 || params.removed !== '0', left };
+  // Only an explicit answer is reported. Without one the notice says the
+  // candidate was deleted and nothing about files, rather than claiming a file
+  // left storage when nobody said it did.
+  if (files === 0 || (params.removed !== '1' && params.removed !== '0')) {
+    return { files: 0, removed: true, left: [] };
+  }
+  const removed = params.removed === '1';
+  const left = removed ? [] : ([] as string[]).concat(params.left ?? []).slice(0, 20);
+  return { files, removed, left };
 }

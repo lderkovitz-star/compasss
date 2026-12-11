@@ -61,10 +61,10 @@ export default function CandidateDetailClient({ candidate }: { candidate: any })
       // Zero files is the usual case and says nothing about files.
       const result = await res.json().catch(() => ({}));
       const query = new URLSearchParams({ deleted: '1' });
-      if (Number(result.files) > 0) {
+      if (Number(result.files) > 0 && typeof result.filesRemoved === 'boolean') {
         query.set('files', String(result.files));
-        if (result.filesRemoved === false) {
-          query.set('removed', '0');
+        query.set('removed', result.filesRemoved ? '1' : '0');
+        if (!result.filesRemoved) {
           for (const path of Array.isArray(result.filesLeft) ? result.filesLeft : []) {
             query.append('left', String(path));
           }

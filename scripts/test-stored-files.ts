@@ -112,6 +112,27 @@ const b = `${STORE}/practice/resumes/1733839200001-jane-doe-${SUFFIX}.pdf`;
     failed.error
   );
 
+  // The forms a storage error is most likely to quote: the file's own name,
+  // with and without its extension (Shahid's review of #29), and a first-version
+  // name whose "extension" was the uploaded name with spaces in it.
+  const firstVersion = `${STORE}/resumes/1730000000000-jane-doe-${SUFFIX}.Jane%20Doe%20CV`;
+  const quoting = (make: (u: string) => string) => ({
+    remove: async (urls: string[]) => {
+      throw new Error(make(urls[0]));
+    },
+  });
+  const base = (u: string) => decodeURIComponent(new URL(u).pathname).split('/').pop() as string;
+  const errorForms: Array<[string, string, (u: string) => string]> = [
+    ['the error quotes only the file name', a, (u) => `Failed to delete ${base(u)}`],
+    ['the error quotes the file name without its extension', a, (u) => `blob ${base(u).replace(/\.[^.]+$/, '')} not found`],
+    ['the error quotes the encoded file name', a, (u) => `Failed to delete ${new URL(u).pathname.split('/').pop()}`],
+    ['first version: the error quotes the decoded name with its odd extension', firstVersion, (u) => `Failed to delete ${base(u)}`],
+  ];
+  for (const [label, url, make] of errorForms) {
+    const r = await removeStoredFiles([url], quoting(make));
+    check(label, !!r.error && noName(r.error) && r.error.includes(shortStoragePath(url)), r.error);
+  }
+
   const thrower = { remove: async () => { throw 'plain string'; } };
   same('an error that is not an Error still reports', (await removeStoredFiles([a], thrower)).error, 'plain string');
 
@@ -121,6 +142,11 @@ const b = `${STORE}/practice/resumes/1733839200001-jane-doe-${SUFFIX}.pdf`;
     'runs without CVs: no word about files',
     describePurge({ deleted: 3, kept: 1, files: 0, filesRemoved: true, filesLeft: [] }),
     'Purge: deleted 3 expired practice run(s); kept 1 that joined the registry.'
+  );
+  same(
+    'everything expired joined the registry: nothing to delete',
+    describePurge({ deleted: 0, kept: 2, files: 0, filesRemoved: true, filesLeft: [] }),
+    'Purge: nothing to delete; kept 2 that joined the registry.'
   );
   same(
     'runs with CVs removed',
@@ -140,7 +166,13 @@ const b = `${STORE}/practice/resumes/1733839200001-jane-doe-${SUFFIX}.pdf`;
   console.log('\nWhat the admin list reads back after a delete');
   same('no delete: no notice', readDeleteOutcome({}), null);
   same('a candidate without a CV: deleted, nothing about files', readDeleteOutcome({ deleted: '1' }), { files: 0, removed: true, left: [] });
-  same('their CV removed', readDeleteOutcome({ deleted: '1', files: '1' }), { files: 1, removed: true, left: [] });
+  same('their CV removed', readDeleteOutcome({ deleted: '1', files: '1', removed: '1' }), { files: 1, removed: true, left: [] });
+  same(
+    'a file count with no answer about it: says nothing about files, rather than claiming it went',
+    readDeleteOutcome({ deleted: '1', files: '1' }),
+    { files: 0, removed: true, left: [] }
+  );
+  same('removed, with stray paths: the paths are ignored', readDeleteOutcome({ deleted: '1', files: '1', removed: '1', left: 'x' })?.left, []);
   same(
     'their CV left behind, with where it is',
     readDeleteOutcome({ deleted: '1', files: '1', removed: '0', left: 'tenants/a/resumes/1-*-X.pdf' }),

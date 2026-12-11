@@ -50,12 +50,26 @@ function withoutFileNames(err: unknown, urls: string[]): string {
   for (const url of urls) {
     const short = shortStoragePath(url);
     const forms = [url];
+    let pathname = url;
     try {
-      const pathname = new URL(url).pathname;
-      forms.push(pathname, pathname.replace(/^\//, ''));
-      forms.push(decodeURIComponent(pathname), decodeURIComponent(pathname).replace(/^\//, ''));
+      pathname = new URL(url).pathname;
     } catch {
-      // Not a URL: the plain form above is all there is.
+      // Not a URL: treat it as a pathname.
+    }
+    let decoded = pathname;
+    try {
+      decoded = decodeURIComponent(pathname);
+    } catch {
+      // Not valid percent-encoding: the raw form is all there is.
+    }
+    for (const p of [pathname, decoded]) {
+      forms.push(p, p.replace(/^\//, ''));
+      // The file's own name, with and without its extension: the form a
+      // storage error is most likely to quote.
+      const base = p.slice(p.lastIndexOf('/') + 1);
+      forms.push(base);
+      const dot = base.lastIndexOf('.');
+      if (dot > 0) forms.push(base.slice(0, dot));
     }
     for (const form of forms.filter((f) => f.length > 1).sort((a, b) => b.length - a.length)) {
       message = message.split(form).join(short);

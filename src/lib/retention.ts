@@ -56,8 +56,9 @@ export async function purgeExpiredPracticeRuns(): Promise<PurgeResult> {
 /** The purge's one-line report, for the deploy log and `npm run db:purge-expired`. */
 export function describePurge(r: PurgeResult): string {
   if (!r.deleted && !r.kept && !r.files) return 'Purge: nothing has expired.';
-  const runs = `${r.deleted} expired practice run(s)`;
   const kept = `kept ${r.kept} that joined the registry.`;
+  if (!r.deleted && !r.files) return `Purge: nothing to delete; ${kept}`;
+  const runs = `${r.deleted} expired practice run(s)`;
   if (!r.files) return `Purge: deleted ${runs}; ${kept}`;
   if (r.filesRemoved) return `Purge: deleted ${runs} and ${r.files} CV file(s); ${kept}`;
   return (
