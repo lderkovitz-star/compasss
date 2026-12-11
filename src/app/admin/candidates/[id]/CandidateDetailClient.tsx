@@ -57,7 +57,20 @@ export default function CandidateDetailClient({ candidate }: { candidate: any })
         method: 'DELETE',
       });
       if (!res.ok) throw new Error('Failed to delete candidate');
-      router.push('/admin/candidates');
+      // The delete reports what happened to the CV file; the list says it.
+      // Zero files is the usual case and says nothing about files.
+      const result = await res.json().catch(() => ({}));
+      const query = new URLSearchParams({ deleted: '1' });
+      if (Number(result.files) > 0) {
+        query.set('files', String(result.files));
+        if (result.filesRemoved === false) {
+          query.set('removed', '0');
+          for (const path of Array.isArray(result.filesLeft) ? result.filesLeft : []) {
+            query.append('left', String(path));
+          }
+        }
+      }
+      router.push(`/admin/candidates?${query}`);
       router.refresh();
     } catch (err: any) {
       setError(err.message);
