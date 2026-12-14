@@ -2,6 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { withoutDemoCandidates } from "@/lib/demo-data";
 import { Eye } from "lucide-react";
+import DeletedNotice from "./DeletedNotice";
+import { readDeleteOutcome } from "./delete-outcome";
 
 async function getCandidates() {
   return prisma.user.findMany({
@@ -19,12 +21,18 @@ function formatDate(date: Date) {
   return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-export default async function CandidatesPage() {
+export default async function CandidatesPage({
+  searchParams,
+}: {
+  searchParams?: Record<string, string | string[] | undefined>;
+}) {
   const candidates = await getCandidates();
+  const deleted = readDeleteOutcome(searchParams);
 
   return (
     <>
     <div className="page-content flex-1">
+      {deleted && <DeletedNotice {...deleted} />}
       <div className="table-wrapper animate-slide-up">
         <div className="table-header">
           <h2 className="text-sm font-bold text-slate-900">Registered Candidates</h2>

@@ -462,10 +462,10 @@ async function main() {
   // Practice runs carry a retention date; something has to honour it. Doing it
   // here means a regularly deployed instance needs no scheduler.
   try {
-    const { purgeExpiredPracticeRuns } = await import('../src/lib/retention');
-    const { deleted, kept } = await purgeExpiredPracticeRuns();
-    if (deleted || kept) {
-      console.log(`Purge: deleted ${deleted} expired practice run(s); kept ${kept} that joined the registry.`);
+    const { describePurge, purgeExpiredPracticeRuns } = await import('../src/lib/retention');
+    const result = await purgeExpiredPracticeRuns();
+    if (result.deleted || result.kept || result.files) {
+      (result.filesRemoved ? console.log : console.warn)(describePurge(result));
     }
   } catch (error) {
     // Retention is housekeeping. It must never fail a deploy.

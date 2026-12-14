@@ -1,5 +1,5 @@
 /**
- * Deletes practice runs past their retention date.
+ * Deletes practice runs past their retention date, with their CV files.
  *
  *   npm run db:purge-expired
  *
@@ -7,15 +7,13 @@
  * needs no scheduler.
  */
 import { prisma } from '../src/lib/db';
-import { purgeExpiredPracticeRuns } from '../src/lib/retention';
+import { describePurge, purgeExpiredPracticeRuns } from '../src/lib/retention';
 
 async function main() {
-  const { deleted, kept } = await purgeExpiredPracticeRuns();
-  console.log(
-    deleted || kept
-      ? `Purge: deleted ${deleted} expired practice run(s); kept ${kept} that joined the registry.`
-      : 'Purge: nothing has expired.'
-  );
+  const result = await purgeExpiredPracticeRuns();
+  // A file left behind goes to stderr: the run was deleted, but someone has to
+  // remove the file by hand.
+  (result.filesRemoved ? console.log : console.warn)(describePurge(result));
   await prisma.$disconnect();
 }
 

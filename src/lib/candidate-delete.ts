@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { getStorage } from '@/lib/storage';
+import { removeStoredFiles } from '@/lib/stored-files';
 
 /** An invite whose candidate was deleted. An employer's withdrawal is REVOKED. */
 export const CANDIDATE_DELETED = 'CANDIDATE_DELETED';
@@ -13,6 +13,8 @@ export type CandidateDeleteResult =
       emailsRemoved: number;
       files: number;
       filesRemoved: boolean;
+      /** Where each file that could not be removed is, without its name. */
+      filesLeft: string[];
     };
 
 /**
@@ -35,7 +37,9 @@ export type CandidateDeleteResult =
  * in one transaction with the delete. The files go last: their URLs are read
  * before the delete, whose cascade removes the rows that hold them, and the
  * files are removed only once the delete has committed. A file that cannot be
- * removed then is logged rather than undoing the delete.
+ * removed then is reported rather than undoing the delete: logged, and returned
+ * for the admin screen, by where it is without its name (shortStoragePath), so
+ * it can be found and removed by hand.
  */
 export async function deleteCandidate(userId: string): Promise<CandidateDeleteResult> {
   const user = await prisma.user.findUnique({
@@ -86,22 +90,21 @@ export async function deleteCandidate(userId: string): Promise<CandidateDeleteRe
     prisma.user.delete({ where: { id: userId } }),
   ]);
 
-  let filesRemoved = true;
-  if (urls.length > 0) {
-    try {
-      await (await getStorage()).remove(urls);
-    } catch (err) {
-      filesRemoved = false;
-      // The count only: a file name can carry the candidate's name.
-      console.error(`[candidate delete] ${urls.length} CV file(s) could not be removed:`, err);
-    }
+  const removal = await removeStoredFiles(urls);
+  if (!removal.filesRemoved) {
+    // Never the full path: a stored file's name is built from the uploaded
+    // one, which can carry the candidate's name.
+    console.error(
+      `[candidate delete] ${removal.files} CV file(s) could not be removed (${removal.error}): ${removal.filesLeft.join(', ')}`
+    );
   }
 
   return {
     found: true,
     invitesClosed: closed.count,
     emailsRemoved: removed.count,
-    files: urls.length,
-    filesRemoved,
+    files: removal.files,
+    filesRemoved: removal.filesRemoved,
+    filesLeft: removal.filesLeft,
   };
 }
